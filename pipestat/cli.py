@@ -24,16 +24,10 @@ from .argparser import (
     build_argparser,
 )
 from .const import CANONICAL_TYPES, PKG_NAME, SCHEMA_KEY, SCHEMA_TYPE_KEY
-from .exceptions import PipestatStartupError, SchemaNotFoundError
+from .exceptions import PipestatDependencyError, PipestatStartupError, SchemaNotFoundError
 from .helpers import init_generic_config
 from .job_state import slurm_job_state
-from .pipestat import PipestatManager, check_dependencies
-
-try:
-    from pipestat.pipestatreader.reader import main as readermain
-except ImportError:
-    # We let this pass, but if the user attempts to user pipestat.serve check_dependencies raises exception.
-    pass
+from .pipestat import PipestatManager
 
 _LOGGER = getLogger(PKG_NAME)
 
@@ -116,15 +110,14 @@ def main(test_args=None):
         sys.exit(0)
 
     if args.command == SERVE_CMD:
-
-        @check_dependencies(
-            dependency_list=["readermain"],
-            msg="Missing required dependencies for this usage, e.g. try pip install pipestat['pipestatreader']",
-        )
-        def call_reader():
-            readermain(configfile=args.config, host=args.host, port=args.port)
-
-        call_reader()
+        # Imported here because loading the reader connects to the configured backend
+        try:
+            from .pipestatreader.reader import main as readermain
+        except ImportError as e:
+            raise PipestatDependencyError(
+                "Missing required dependencies for this usage, e.g. try pip install pipestat['pipestatreader']"
+            ) from e
+        readermain(configfile=args.config, host=args.host, port=args.port)
         sys.exit(0)
 
     psm = _create_psm_from_args(args)
