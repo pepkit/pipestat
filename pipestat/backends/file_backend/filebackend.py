@@ -14,7 +14,7 @@ from yacman import YAMLConfigManager, write_lock
 from ...backends.abstract import PipestatBackend
 from ...const import CREATED_TIME, DATE_FORMAT, HISTORY_KEY, META_KEY, MODIFIED_TIME, PKG_NAME
 from ...exceptions import PipestatError, UnrecognizedStatusError
-from ...helpers import get_all_result_files
+from ...helpers import get_all_result_files, make_subdirectories
 
 _LOGGER = getLogger(PKG_NAME)
 
@@ -158,6 +158,28 @@ class FileBackend(PipestatBackend):
         except (KeyError, TypeError):
             return 0
 
+    def resolve_status_file_dir(self, record_identifier: Optional[str] = None) -> str:
+        """
+        Get the status flag directory for one record.
+
+        When the configured results file path holds a "{record_identifier}"
+        placeholder, each record keeps its results and its status flags in its
+        own sub-directory, so the flag directory is a template too. Substitute
+        the record into it; otherwise all records share one directory and the
+        configured value is already correct.
+
+        Args:
+            record_identifier (str, optional): Unique record identifier.
+
+        Returns:
+            str: Directory holding the status flags for this record.
+        """
+
+        r_id = record_identifier or self.record_identifier
+        if r_id and "{record_identifier}" in self.status_file_dir:
+            return self.status_file_dir.format(record_identifier=r_id)
+        return self.status_file_dir
+
     def get_flag_file(self, record_identifier: Optional[str] = None) -> Union[str, List[str], None]:
         """
         Get path to the status flag file for the specified record.
@@ -170,7 +192,8 @@ class FileBackend(PipestatBackend):
         """
 
         r_id = record_identifier
-        regex = os.path.join(self.status_file_dir, f"{self.pipeline_name}_{r_id}_*.flag")
+        status_file_dir = self.resolve_status_file_dir(r_id)
+        regex = os.path.join(status_file_dir, f"{self.pipeline_name}_{r_id}_*.flag")
         file_list = glob(regex)
         if len(file_list) > 1:
             _LOGGER.warning("Multiple flag files found")
@@ -207,7 +230,7 @@ class FileBackend(PipestatBackend):
                 return None
         _LOGGER.debug(
             f"Could not determine status for '{r_id}' record. "
-            f"No flags found in: {self.status_file_dir}"
+            f"No flags found in: {self.resolve_status_file_dir(r_id)}"
         )
         return None
 
@@ -227,7 +250,7 @@ class FileBackend(PipestatBackend):
 
         r_id = record_identifier
         return os.path.join(
-            self.status_file_dir,
+            self.resolve_status_file_dir(r_id),
             f"{self.pipeline_name}_{r_id}_{status_identifier}.flag",
         )
 
@@ -755,6 +778,9 @@ class FileBackend(PipestatBackend):
             os.remove(prev_flag_path)
             _remove_if_exists(prev_flag_path + ".job")
         flag_path = self.get_status_flag_path(status_identifier, record_identifier)
+        # With a per-record results path the flag directory is the record's own
+        # sub-directory, which need not exist yet.
+        make_subdirectories(flag_path)
         create_lock(flag_path)
         with open(flag_path, "w") as f:
             f.write(status_identifier)
