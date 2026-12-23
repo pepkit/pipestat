@@ -2,6 +2,10 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
+## [0.15.1] -- unreleased
+### Fixed
+- With a per-record `results_file_path` (one holding `{record_identifier}`, so each record keeps its results in its own sub-directory), a manager built without a `record_identifier` looked for every record's status flags in a directory named literally `{record_identifier}`. `get_status` therefore returned `None` for every record and `set_status` wrote the flag into that literal directory. This is how looper builds a manager, so `looper check` showed no statuses and `looper rerun` skipped every sample, failed ones included. The flag directory is now resolved for the record being asked about.
+
 ## [0.15.0] - 2026-12-23
 ### Changed
 - Requires peppy 0.50, which includes the PEPhub client, so the PEPhub backend works without the `pephub` extra
