@@ -47,7 +47,7 @@ async def retrieve_results_one_record(record_identifier: str):
         dict: Result data for the record.
     """
     try:
-        result = psm.retrieve(record_identifier=record_identifier)
+        result = psm.retrieve_one(record_identifier=record_identifier)
     except RecordNotFoundError:
         return {"result": "Record not found"}
     return {"result": result}
@@ -62,7 +62,7 @@ async def retrieve_all_records():
         dict: All reported records.
     """
     try:
-        result = psm.get_records()
+        result = psm.select_records()
     except RecordNotFoundError:
         return {"result": "Record not found"}
     return {"result": result}
@@ -81,7 +81,7 @@ async def retrieve_results(record_identifier: str, result_identifier: str):
         dict: Specific result data.
     """
     try:
-        result = psm.retrieve(
+        result = psm.retrieve_one(
             record_identifier=record_identifier, result_identifier=result_identifier
         )
     except RecordNotFoundError:
@@ -121,7 +121,7 @@ async def retrieve_table_contents():
         dict: All table contents.
     """
     # Add skip and limit here as well.
-    results = psm.backend.select()
+    results = psm.select_records()
     return {"table_contents": results}
 
 
@@ -137,11 +137,11 @@ async def retrieve_filetype(file_type: str):
         dict: Records filtered by file type.
     """
     records_by_filetype = []
-    all_records = psm.get_records()["records"]
+    all_records = psm.select_records()["records"]
     for sample in all_records:
         file_result = fetch_pipeline_results(
             project=psm,
-            sample_name=sample,
+            sample_name=sample["record_identifier"],
             inclusion_fun=lambda x: x == file_type,
         )
         records_by_filetype.append(file_result)
@@ -167,13 +167,14 @@ async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] =
     Returns:
         dict: Filtered table contents.
     """
-    try:
-        results = psm.backend.select(
-            columns=query_filter.column_names,
-            filter_conditions=query_filter.filter_conditions,
-        )
-    except AttributeError:
-        return {"response": f"Attribute error for query: {query_filter.column_names}"}
+    query_filter = query_filter or FilterQuery()
+    results = psm.select_records(
+        columns=query_filter.column_names,
+        filter_conditions=[
+            {"key": key, "operator": operator, "value": value}
+            for key, operator, value in query_filter.filter_conditions or []
+        ],
+    )
     return {"response": results}
 
 
@@ -186,7 +187,6 @@ def create_global_pipestatmanager(pipestatcfg):
     """
     global psm
     psm = SamplePipestatManager(config_file=pipestatcfg)
-    print("GLOBAL PSM CREATED")
 
 
 if __name__ != "__main__":

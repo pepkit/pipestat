@@ -1,6 +1,6 @@
 [project]
 name = "pipestat"
-version = "0.14.0"
+version = "0.15.0"
 description = "A pipeline results reporter"
 readme = "README.md"
 license = "BSD-2-Clause"
@@ -29,6 +29,7 @@ dependencies = [
     "pyyaml",
     "ubiquerg>=0.9.1",
     "yacman>=1.0.0",
+    "peppy>=0.50.0",
     "jinja2",
 ]
 
@@ -48,9 +49,7 @@ dbbackend = [
     "pydantic>=2.5.3,<3.0.0",
     "sqlmodel>=0.0.14",
 ]
-pephub = [
-    "pephubclient",
-]
+pephub = []  # now always installed, through peppy; kept so pipestat[pephub] still works
 pipestatreader = [
     "fastapi",
     "uvicorn",

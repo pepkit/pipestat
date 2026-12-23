@@ -2,6 +2,15 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
+## [0.15.0] - 2026-12-23
+### Changed
+- Requires peppy 0.50, which includes the PEPhub client, so the PEPhub backend works without the `pephub` extra
+- The message shown when a results file is created now says which file
+
+### Fixed
+- `pipestat serve` stopped with a missing dependency error even when its dependencies were installed, and most of its pages called functions that no longer exist
+- With `PIPESTAT_CONFIG` set, every command loaded the web reader and connected to the backend twice; without it, every command showed "Configure by setting PIPESTAT_CONFIG env var" ([#220](https://github.com/pepkit/pipestat/issues/220))
+
 ## [0.14.0] - 2026-11-17
 ### Added
 - `set_status` takes a `job_id` (default `$SLURM_JOB_ID`) and stores it next to the status: a `<flag>.job` file (file backend) or a `<table>_status_job` side table (database backend)
