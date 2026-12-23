@@ -57,38 +57,6 @@ from .parsed_schema import ParsedSchema
 _LOGGER = getLogger(PKG_NAME)
 
 
-def check_dependencies(dependency_list: list | None = None, msg: str | None = None) -> Callable:
-    """Decorator to check that the dependency list has successfully been imported.
-
-    Args:
-        dependency_list (list, optional): List of dependencies to check for import.
-        msg (str, optional): Error message to display if dependencies are not satisfied.
-
-    Returns:
-        function: Decorated function that checks dependencies before execution.
-
-    Raises:
-        PipestatDependencyError: If any required dependencies are missing.
-    """
-
-    def wrapper(func: Callable) -> Callable:
-        @functools.wraps(func)
-        def inner(*args, **kwargs) -> Any:
-            dependencies_satisfied = True
-            if dependency_list is not None:
-                for i in dependency_list:
-                    if i not in globals():
-                        _LOGGER.warning(msg=f"Missing dependency: {i}")
-                        dependencies_satisfied = False
-            if dependencies_satisfied is False:
-                raise PipestatDependencyError(msg=msg)
-            return func(*args, **kwargs)
-
-        return inner
-
-    return wrapper
-
-
 def require_backend(func: Callable) -> Callable:
     """Decorator to ensure a backend exists for functions that require one.
 
@@ -757,13 +725,7 @@ class PipestatManager:
             record_identifier (str, optional): The record identifier.
             pephub_path (str, optional): The path to the pephub registry.
         """
-        try:
-            from pipestat.backends.pephub_backend import PEPHUBBACKEND
-        except ImportError:
-            raise PipestatDependencyError(
-                msg="Missing required dependencies for PEPhub backend. "
-                "Install them with: pip install pipestat[pephub]"
-            )
+        from pipestat.backends.pephub_backend import PEPHUBBACKEND
 
         self.backend = PEPHUBBACKEND(
             record_identifier,

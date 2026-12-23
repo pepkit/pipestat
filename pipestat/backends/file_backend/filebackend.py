@@ -814,7 +814,7 @@ class FileBackend(PipestatBackend):
         Returns:
             bool: Whether the file has been created.
         """
-        _LOGGER.info(f"Initializing results file '{self.results_file_path}'")
+        _LOGGER.info(f"No results file yet, so creating '{self.results_file_path}'")
 
         # Must ensure sub-directories exist if they do not
         # TODO should this actually be handled by yacman?

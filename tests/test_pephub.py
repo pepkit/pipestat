@@ -9,19 +9,14 @@ To run the same tests against the live pephub.databio.org service instead, use
 PEP at PEPHUB_URL, so only do it on purpose.
 """
 
+import peppy
 import pytest
+from peppy.pephubclient.exceptions import ResponseError
+from ubiquerg import parse_registry_path
 
-pytest.importorskip(
-    "pephubclient", reason="PEPhub backend needs: uv pip install 'pipestat[pephub]'"
-)
-
-import peppy  # noqa: E402
-from pephubclient.exceptions import ResponseError  # noqa: E402
-from ubiquerg import parse_registry_path  # noqa: E402
-
-from pipestat import PipestatManager  # noqa: E402
-from pipestat.backends.pephub_backend import pephubbackend  # noqa: E402
-from pipestat.exceptions import PipestatPEPHubError  # noqa: E402
+from pipestat import PipestatManager
+from pipestat.backends.pephub_backend import pephubbackend
+from pipestat.exceptions import PipestatPEPHubError
 
 PEPHUB_URL = "databio/pipestat_demo:default"
 
