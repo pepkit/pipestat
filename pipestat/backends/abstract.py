@@ -1,7 +1,8 @@
 import os
 from abc import ABC
+from collections.abc import Callable
 from logging import getLogger
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any
 
 from ubiquerg import expandpath
 
@@ -19,7 +20,7 @@ class PipestatBackend(ABC):
         _LOGGER.debug("Initialize PipestatBackend")
         self.pipeline_type = pipeline_type
 
-    def assert_results_defined(self, results: List[str], pipeline_type: str) -> None:
+    def assert_results_defined(self, results: list[str], pipeline_type: str) -> None:
         """Assert provided list of results is defined in the schema.
 
         Args:
@@ -58,7 +59,7 @@ class PipestatBackend(ABC):
     def check_result_exists(
         self,
         result_identifier: str,
-        record_identifier: Optional[str] = None,
+        record_identifier: str | None = None,
     ) -> bool:
         """Check if the result has been reported.
 
@@ -89,7 +90,7 @@ class PipestatBackend(ABC):
         _LOGGER.warning("Not implemented yet for this backend")
         pass
 
-    def get_status(self, record_identifier: str) -> Optional[str]:
+    def get_status(self, record_identifier: str) -> str | None:
         _LOGGER.warning("Not implemented yet for this backend")
 
     def link(self, link_dir: str) -> str:
@@ -103,8 +104,8 @@ class PipestatBackend(ABC):
         """
 
         def get_all_paths(
-            parent_key: str, result_identifier_value: Dict[str, Any]
-        ) -> List[Tuple[str, str]]:
+            parent_key: str, result_identifier_value: dict[str, Any]
+        ) -> list[tuple[str, str]]:
             """If the result identifier is a complex object which contains nested paths.
 
             Args:
@@ -157,8 +158,8 @@ class PipestatBackend(ABC):
         return link_dir
 
     def clear_status(
-        self, record_identifier: Optional[str] = None, flag_names: Optional[List[str]] = None
-    ) -> List[Union[str, None]]:
+        self, record_identifier: str | None = None, flag_names: list[str] | None = None
+    ) -> list[str | None]:
         """Clear status flags (not implemented in abstract backend).
 
         Args:
@@ -173,8 +174,8 @@ class PipestatBackend(ABC):
     def set_status(
         self,
         status_identifier: str,
-        record_identifier: Optional[str] = None,
-        job_id: Optional[str] = None,
+        record_identifier: str | None = None,
+        job_id: str | None = None,
     ) -> None:
         """Set pipeline status (not implemented in abstract backend).
 
@@ -185,7 +186,7 @@ class PipestatBackend(ABC):
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
-    def get_status_job_id(self, record_identifier: str) -> Optional[str]:
+    def get_status_job_id(self, record_identifier: str) -> str | None:
         """Get the job id stored with the current status; None if the backend stores none.
 
         Args:
@@ -196,8 +197,16 @@ class PipestatBackend(ABC):
         """
         return None
 
-    def list_results(self) -> List[str]:
+    def list_results(
+        self,
+        restrict_to: list[str] | None = None,
+        record_identifier: str | None = None,
+    ) -> list[str]:
         """List results (not implemented in abstract backend).
+
+        Args:
+            restrict_to: Results identifiers to check for.
+            record_identifier: Record to check for.
 
         Returns:
             List of result identifiers.
@@ -206,12 +215,12 @@ class PipestatBackend(ABC):
 
     def report(
         self,
-        values: Dict[str, Any],
+        values: dict[str, Any],
         record_identifier: str,
         force_overwrite: bool = False,
-        result_formatter: Optional[staticmethod] = None,
+        result_formatter: Callable | None = None,
         history_enabled: bool = True,
-    ) -> str:
+    ) -> list[str] | bool:
         """Report results (not implemented in abstract backend).
 
         Args:
@@ -222,14 +231,14 @@ class PipestatBackend(ABC):
             history_enabled: Should history be enabled. Defaults to True.
 
         Returns:
-            Formatted report string.
+            Formatted result strings, or False if the results exist and force_overwrite is off.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
     def retrieve_distinct(
         self,
-        columns: Optional[List[str]] = None,
-    ) -> List[Any]:
+        columns: list[str] | None = None,
+    ) -> list[Any]:
         """Retrieve distinct values (not implemented in abstract backend).
 
         Args:
@@ -242,8 +251,8 @@ class PipestatBackend(ABC):
 
     def remove(
         self,
-        record_identifier: Optional[str] = None,
-        result_identifier: Optional[str] = None,
+        record_identifier: str | None = None,
+        result_identifier: str | None = None,
     ) -> bool:
         """Remove results (not implemented in abstract backend).
 
@@ -258,8 +267,8 @@ class PipestatBackend(ABC):
 
     def remove_record(
         self,
-        record_identifier: Optional[str] = None,
-        rm_record: Optional[bool] = False,
+        record_identifier: str | None = None,
+        rm_record: bool | None = False,
     ) -> bool:
         """Remove record (not implemented in abstract backend).
 
@@ -275,12 +284,12 @@ class PipestatBackend(ABC):
 
 def select_records(
     self,
-    columns: Optional[List[str]] = None,
-    filter_conditions: Optional[List[Dict[str, Any]]] = None,
-    limit: Optional[int] = 1000,
-    cursor: Optional[int] = None,
-    bool_operator: Optional[str] = "AND",
-) -> Dict[str, Any]:
+    columns: list[str] | None = None,
+    filter_conditions: list[dict[str, Any]] | None = None,
+    limit: int | None = 1000,
+    cursor: int | None = None,
+    bool_operator: str | None = "AND",
+) -> dict[str, Any]:
     """Select records (not implemented in abstract backend).
 
     Args:
@@ -298,8 +307,8 @@ def select_records(
 
 def select_distinct(
     self,
-    columns: Union[str, List[str]],
-) -> List[Tuple]:
+    columns: str | list[str],
+) -> list[tuple]:
     """Select distinct values (not implemented in abstract backend).
 
     Args:

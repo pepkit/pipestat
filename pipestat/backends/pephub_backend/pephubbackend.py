@@ -1,6 +1,7 @@
 import copy
+from collections.abc import Callable
 from logging import getLogger
-from typing import Any, Dict, List, Literal, NoReturn, Optional, Union
+from typing import Any, Literal, NoReturn
 
 from peppy import pephubclient
 from peppy.pephubclient import PEPHubClient, RegistryPath
@@ -16,14 +17,14 @@ _LOGGER = getLogger(PKG_NAME)
 class PEPHUBBACKEND(PipestatBackend):
     def __init__(
         self,
-        record_identifier: Optional[str] = None,
-        pephub_path: Optional[str] = None,
-        pipeline_name: Optional[str] = None,
-        pipeline_type: Optional[str] = None,
-        parsed_schema: Optional[str] = None,
-        status_schema: Optional[str] = None,
-        result_formatter: Optional[staticmethod] = None,
-    ):
+        record_identifier: str | None = None,
+        pephub_path: str | None = None,
+        pipeline_name: str | None = None,
+        pipeline_type: str | None = None,
+        parsed_schema: str | None = None,
+        status_schema: dict[str, Any] | None = None,
+        result_formatter: Callable | None = None,
+    ) -> None:
         """Class representing a PEPHub backend.
 
         Args:
@@ -33,7 +34,7 @@ class PEPHUBBACKEND(PipestatBackend):
             pipeline_name: Name of pipeline associated with result.
             pipeline_type: "sample" or "project".
             parsed_schema: Results output schema.
-            status_schema: Schema containing pipeline statuses e.g. 'running'.
+            status_schema: Status schema, mapping each pipeline status (e.g. 'running') to its definition.
             result_formatter: Function for formatting result.
         """
         super().__init__(pipeline_type)
@@ -94,9 +95,9 @@ class PEPHUBBACKEND(PipestatBackend):
 
     def list_results(
         self,
-        restrict_to: Optional[List[str]] = None,
-        record_identifier: Optional[str] = None,
-    ) -> Union[List[str], List[None]]:
+        restrict_to: list[str] | None = None,
+        record_identifier: str | None = None,
+    ) -> list[str]:
         """Check if the specified results exist in the table.
 
         Args:
@@ -138,8 +139,8 @@ class PEPHUBBACKEND(PipestatBackend):
 
     def remove(
         self,
-        record_identifier: Optional[str] = None,
-        result_identifier: Optional[str] = None,
+        record_identifier: str | None = None,
+        result_identifier: str | None = None,
     ) -> bool:
         """Remove a result.
 
@@ -184,8 +185,8 @@ class PEPHUBBACKEND(PipestatBackend):
 
     def remove_record(
         self,
-        record_identifier: Optional[str] = None,
-        rm_record: Optional[bool] = False,
+        record_identifier: str | None = None,
+        rm_record: bool | None = False,
     ) -> NoReturn:
         """Remove a record, requires rm_record to be True.
 
@@ -211,12 +212,12 @@ class PEPHUBBACKEND(PipestatBackend):
 
     def report(
         self,
-        values: Dict[str, Any],
-        record_identifier: Optional[str] = None,
+        values: dict[str, Any],
+        record_identifier: str | None = None,
         force_overwrite: bool = True,
-        result_formatter: Optional[staticmethod] = None,
-        history_enabled: Optional[bool] = False,
-    ) -> Union[List[str], bool]:
+        result_formatter: Callable | None = None,
+        history_enabled: bool | None = False,
+    ) -> list[str] | bool:
         """Update the value of a result in a current namespace.
 
         This method overwrites any existing data and creates the required
@@ -289,8 +290,8 @@ class PEPHUBBACKEND(PipestatBackend):
     def set_status(
         self,
         status_identifier: str,
-        record_identifier: Optional[str] = None,
-        job_id: Optional[str] = None,
+        record_identifier: str | None = None,
+        job_id: str | None = None,
     ) -> None:
         """Set pipeline run status.
 
@@ -324,7 +325,7 @@ class PEPHUBBACKEND(PipestatBackend):
         if prev_status:
             _LOGGER.debug(f"Changed status from '{prev_status}' to '{status_identifier}'")
 
-    def get_status(self, record_identifier: str) -> Optional[str]:
+    def get_status(self, record_identifier: str) -> str | None:
         """Get pipeline status.
 
         Args:
@@ -357,12 +358,12 @@ class PEPHUBBACKEND(PipestatBackend):
 
     def select_records(
         self,
-        columns: Optional[List[str]] = None,
-        filter_conditions: Optional[List[Dict[str, Any]]] = None,
-        limit: Optional[int] = 1000,
-        cursor: Optional[int] = None,
-        bool_operator: Optional[str] = "AND",
-    ) -> Dict[str, Any]:
+        columns: list[str] | None = None,
+        filter_conditions: list[dict[str, Any]] | None = None,
+        limit: int | None = 1000,
+        cursor: int | None = None,
+        bool_operator: str | None = "AND",
+    ) -> dict[str, Any]:
         """Perform a `SELECT` on the table.
 
         Args:

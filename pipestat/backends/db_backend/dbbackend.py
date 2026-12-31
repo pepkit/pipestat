@@ -1,8 +1,9 @@
 import copy
 import datetime
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from logging import getLogger
-from typing import Any, Dict, Generator, List, NoReturn, Optional, Tuple, Union
+from typing import Any, NoReturn
 
 from sqlalchemy import inspect as sa_inspect
 from sqlmodel import Session, SQLModel, create_engine
@@ -27,17 +28,17 @@ _LOGGER = getLogger(PKG_NAME)
 class DBBackend(PipestatBackend):
     def __init__(
         self,
-        record_identifier: Optional[str] = None,
-        pipeline_name: Optional[str] = None,
-        project_name: Optional[str] = None,
+        record_identifier: str | None = None,
+        pipeline_name: str | None = None,
+        project_name: str | None = None,
         show_db_logs: bool = False,
-        pipeline_type: Optional[str] = False,
-        parsed_schema: Optional[str] = None,
-        status_schema: Optional[str] = None,
-        db_url: Optional[str] = None,
-        status_schema_source: Optional[dict] = None,
-        result_formatter: Optional[staticmethod] = None,
-    ):
+        pipeline_type: str | None = False,
+        parsed_schema: str | None = None,
+        status_schema: dict[str, Any] | None = None,
+        db_url: str | None = None,
+        status_schema_source: dict | None = None,
+        result_formatter: Callable | None = None,
+    ) -> None:
         """Class representing a Database backend.
 
         Note: The DB backend stores all projects in a single table.
@@ -56,7 +57,7 @@ class DBBackend(PipestatBackend):
             show_db_logs: Defaults to False, toggles showing database logs.
             pipeline_type: "sample" or "project".
             parsed_schema: Results output schema. Used to construct DB columns.
-            status_schema: Schema containing pipeline statuses e.g. 'running'.
+            status_schema: Status schema, mapping each pipeline status (e.g. 'running') to its definition.
             db_url: URL used for connection to Postgres DB.
             status_schema_source: Filepath of status schema.
             result_formatter: Function for formatting result.
@@ -157,7 +158,7 @@ class DBBackend(PipestatBackend):
             )
         return mod
 
-    def get_status(self, record_identifier: str) -> Optional[str]:
+    def get_status(self, record_identifier: str) -> str | None:
         """Get pipeline status.
 
         Args:
@@ -188,9 +189,9 @@ class DBBackend(PipestatBackend):
 
     def list_results(
         self,
-        restrict_to: Optional[List[str]] = None,
-        record_identifier: Optional[str] = None,
-    ) -> List[str]:
+        restrict_to: list[str] | None = None,
+        record_identifier: str | None = None,
+    ) -> list[str]:
         """Check if the specified results exist in the table.
 
         Args:
@@ -232,8 +233,8 @@ class DBBackend(PipestatBackend):
 
     def remove(
         self,
-        record_identifier: Optional[str] = None,
-        result_identifier: Optional[str] = None,
+        record_identifier: str | None = None,
+        result_identifier: str | None = None,
     ) -> bool:
         """Remove a result.
 
@@ -299,8 +300,8 @@ class DBBackend(PipestatBackend):
 
     def remove_record(
         self,
-        record_identifier: Optional[str] = None,
-        rm_record: Optional[bool] = False,
+        record_identifier: str | None = None,
+        rm_record: bool | None = False,
     ) -> NoReturn:
         """Remove a record, requires rm_record to be True.
 
@@ -363,12 +364,12 @@ class DBBackend(PipestatBackend):
 
     def report(
         self,
-        values: Dict[str, Any],
+        values: dict[str, Any],
         record_identifier: str,
         force_overwrite: bool = True,
-        result_formatter: Optional[staticmethod] = None,
+        result_formatter: Callable | None = None,
         history_enabled: bool = True,
-    ) -> Union[List[str], bool]:
+    ) -> list[str] | bool:
         """Update the value of a result in a current namespace.
 
         This method overwrites any existing data and creates the required
@@ -466,12 +467,12 @@ class DBBackend(PipestatBackend):
 
     def select_records(
         self,
-        columns: Optional[List[str]] = None,
-        filter_conditions: Optional[List[Dict[str, Any]]] = None,
-        limit: Optional[int] = 1000,
-        cursor: Optional[int] = None,
-        bool_operator: Optional[str] = "AND",
-    ) -> Dict[str, Any]:
+        columns: list[str] | None = None,
+        filter_conditions: list[dict[str, Any]] | None = None,
+        limit: int | None = 1000,
+        cursor: int | None = None,
+        bool_operator: str | None = "AND",
+    ) -> dict[str, Any]:
         """Perform a `SELECT` on the table.
 
         Args:
@@ -574,8 +575,8 @@ class DBBackend(PipestatBackend):
     def retrieve_history_db(
         self,
         record_identifier: str,
-        result_identifier: Optional[Union[str, List[str]]] = None,
-    ) -> Dict[str, Any]:
+        result_identifier: str | list[str] | None = None,
+    ) -> dict[str, Any]:
         """Retrieve history from the database.
 
         Args:
@@ -672,8 +673,8 @@ class DBBackend(PipestatBackend):
 
     def select_distinct(
         self,
-        columns: Union[str, List[str]],
-    ) -> List[Tuple]:
+        columns: str | list[str],
+    ) -> list[tuple]:
         """Perform a `SELECT DISTINCT` on given table and column.
 
         Args:
@@ -710,8 +711,8 @@ class DBBackend(PipestatBackend):
     def set_status(
         self,
         status_identifier: str,
-        record_identifier: Optional[str] = None,
-        job_id: Optional[str] = None,
+        record_identifier: str | None = None,
+        job_id: str | None = None,
     ) -> None:
         """Set pipeline run status.
 
@@ -758,7 +759,7 @@ class DBBackend(PipestatBackend):
         if prev_status:
             _LOGGER.debug(f"Changed status from '{prev_status}' to '{status_identifier}'")
 
-    def get_status_job_id(self, record_identifier: str) -> Optional[str]:
+    def get_status_job_id(self, record_identifier: str) -> str | None:
         """Get the job id stored with the current status.
 
         The id is ignored when the side table names a different status than
@@ -785,7 +786,7 @@ class DBBackend(PipestatBackend):
             ORM.project_name == self.project_name,
         )
 
-    def _create_orms(self, pipeline_type: str) -> Dict[str, Any]:
+    def _create_orms(self, pipeline_type: str) -> dict[str, Any]:
         """Create ORMs.
 
         Args:
@@ -805,7 +806,7 @@ class DBBackend(PipestatBackend):
                 f"Neither project nor samples model could be built from schema source: {self.status_schema_source}"
             )
 
-    def _create_history_orms(self, pipeline_type: str) -> Dict[str, Any]:
+    def _create_history_orms(self, pipeline_type: str) -> dict[str, Any]:
         """Creates the additional ORMs for auditing result modifications.
 
         Args:

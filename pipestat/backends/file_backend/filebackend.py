@@ -1,12 +1,13 @@
 import datetime
 import operator
 import os.path
+from collections.abc import Callable
 from copy import deepcopy
 from functools import reduce
 from glob import glob
 from itertools import chain
 from logging import getLogger
-from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, Literal
 
 from ubiquerg import create_lock, remove_lock
 from yacman import YAMLConfigManager, write_lock
@@ -23,17 +24,17 @@ class FileBackend(PipestatBackend):
     def __init__(
         self,
         results_file_path: str,
-        record_identifier: Optional[str] = None,
-        pipeline_name: Optional[str] = None,
-        pipeline_type: Optional[str] = None,
-        parsed_schema: Optional[str] = None,
-        status_schema: Optional[str] = None,
-        status_file_dir: Optional[str] = None,
-        result_formatter: Optional[staticmethod] = None,
-        multi_pipelines: Optional[bool] = None,
+        record_identifier: str | None = None,
+        pipeline_name: str | None = None,
+        pipeline_type: str | None = None,
+        parsed_schema: str | None = None,
+        status_schema: dict[str, Any] | None = None,
+        status_file_dir: str | None = None,
+        result_formatter: Callable | None = None,
+        multi_pipelines: bool | None = None,
         validate_results: bool = True,
         additional_properties: bool | None = None,
-    ):
+    ) -> None:
         """Class representing a File backend.
 
         Note: The file backend uses one YAML file per project. The file path
@@ -47,7 +48,7 @@ class FileBackend(PipestatBackend):
             pipeline_name: Name of pipeline associated with result.
             pipeline_type: "sample" or "project".
             parsed_schema: Results output schema.
-            status_schema: Schema containing pipeline statuses e.g. 'running'.
+            status_schema: Status schema, mapping each pipeline status (e.g. 'running') to its definition.
             status_file_dir: Directory for placing status flags.
             result_formatter: Function for formatting result.
             multi_pipelines: Allows for running multiple pipelines for one file backend.
@@ -107,8 +108,8 @@ class FileBackend(PipestatBackend):
         )
 
     def clear_status(
-        self, record_identifier: Optional[str] = None, flag_names: Optional[List[str]] = None
-    ) -> List[Union[str, None]]:
+        self, record_identifier: str | None = None, flag_names: list[str] | None = None
+    ) -> list[str | None]:
         """Remove status flags.
 
         Args:
@@ -149,7 +150,7 @@ class FileBackend(PipestatBackend):
         except (KeyError, TypeError):
             return 0
 
-    def resolve_status_file_dir(self, record_identifier: Optional[str] = None) -> str:
+    def resolve_status_file_dir(self, record_identifier: str | None = None) -> str:
         """Get the status flag directory for one record.
 
         When the configured results file path holds a "{record_identifier}"
@@ -169,7 +170,7 @@ class FileBackend(PipestatBackend):
             return self.status_file_dir.format(record_identifier=r_id)
         return self.status_file_dir
 
-    def get_flag_file(self, record_identifier: Optional[str] = None) -> Union[str, List[str], None]:
+    def get_flag_file(self, record_identifier: str | None = None) -> str | list[str] | None:
         """Get path to the status flag file for the specified record.
 
         Args:
@@ -192,7 +193,7 @@ class FileBackend(PipestatBackend):
             return None
         pass
 
-    def get_status(self, record_identifier: str) -> Optional[str]:
+    def get_status(self, record_identifier: str) -> str | None:
         """Get the current pipeline status.
 
         Args:
@@ -221,7 +222,7 @@ class FileBackend(PipestatBackend):
         return None
 
     def get_status_flag_path(
-        self, status_identifier: str, record_identifier: Optional[str] = None
+        self, status_identifier: str, record_identifier: str | None = None
     ) -> str:
         """Get the path to the status file flag.
 
@@ -240,9 +241,9 @@ class FileBackend(PipestatBackend):
 
     def list_results(
         self,
-        restrict_to: Optional[List[str]] = None,
-        record_identifier: Optional[str] = None,
-    ) -> List[str]:
+        restrict_to: list[str] | None = None,
+        record_identifier: str | None = None,
+    ) -> list[str]:
         """Lists all, or a selected set of, reported results.
 
         Args:
@@ -268,8 +269,8 @@ class FileBackend(PipestatBackend):
 
     def remove(
         self,
-        record_identifier: Optional[str] = None,
-        result_identifier: Optional[str] = None,
+        record_identifier: str | None = None,
+        result_identifier: str | None = None,
     ) -> bool:
         """Remove a result.
 
@@ -337,8 +338,8 @@ class FileBackend(PipestatBackend):
 
     def remove_record(
         self,
-        record_identifier: Optional[str] = None,
-        rm_record: Optional[bool] = False,
+        record_identifier: str | None = None,
+        rm_record: bool | None = False,
     ) -> bool:
         """Remove a record, requires rm_record to be True.
 
@@ -368,12 +369,12 @@ class FileBackend(PipestatBackend):
 
     def report(
         self,
-        values: Dict[str, Any],
-        record_identifier: Optional[str] = None,
+        values: dict[str, Any],
+        record_identifier: str | None = None,
         force_overwrite: bool = True,
-        result_formatter: Optional[staticmethod] = None,
+        result_formatter: Callable | None = None,
         history_enabled: bool = True,
-    ) -> Union[List[str], bool]:
+    ) -> list[str] | bool:
         """Update the value of a result in a current namespace.
 
         This method overwrites any existing data and creates the required
@@ -481,7 +482,7 @@ class FileBackend(PipestatBackend):
 
         return results_formatted
 
-    def select_distinct(self, columns: Union[str, List[str]]) -> List[Tuple]:
+    def select_distinct(self, columns: str | list[str]) -> list[tuple]:
         """Retrieve distinct results given a list of columns.
 
         Args:
@@ -528,13 +529,13 @@ class FileBackend(PipestatBackend):
 
     def select_records(
         self,
-        columns: Optional[List[str]] = None,
-        filter_conditions: Optional[List[Dict[str, Any]]] = None,
-        limit: Optional[int] = 1000,
-        cursor: Optional[int] = None,
-        bool_operator: Optional[str] = "AND",
-        meta_data_bool: Optional[bool] = False,
-    ) -> Dict[str, Any]:
+        columns: list[str] | None = None,
+        filter_conditions: list[dict[str, Any]] | None = None,
+        limit: int | None = 1000,
+        cursor: int | None = None,
+        bool_operator: str | None = "AND",
+        meta_data_bool: bool | None = False,
+    ) -> dict[str, Any]:
         """Select records from the FileBackend.
 
         Args:
@@ -720,8 +721,8 @@ class FileBackend(PipestatBackend):
     def set_status(
         self,
         status_identifier: str,
-        record_identifier: Optional[str] = None,
-        job_id: Optional[str] = None,
+        record_identifier: str | None = None,
+        job_id: str | None = None,
     ) -> None:
         """Set pipeline run status.
 
@@ -767,7 +768,7 @@ class FileBackend(PipestatBackend):
         if prev_status:
             _LOGGER.debug(f"Changed status from '{prev_status}' to '{status_identifier}'")
 
-    def get_status_job_id(self, record_identifier: str) -> Optional[str]:
+    def get_status_job_id(self, record_identifier: str) -> str | None:
         """Get the job id stored with the current status flag.
 
         The id is ignored when its '<flag>.job' file is older than the flag,
@@ -889,7 +890,7 @@ class FileBackend(PipestatBackend):
                     f"Pipestat will not report multiple namespaces to one file unless `multi_pipelines` is True."
                 )
 
-    def _modify_history(self, data: Dict[str, Any], res_id: str, time: str, value: Any) -> None:
+    def _modify_history(self, data: dict[str, Any], res_id: str, time: str, value: Any) -> None:
         """Modify File backend with each change.
 
         data is the loaded yaml results file in dict format

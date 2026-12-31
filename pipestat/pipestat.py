@@ -493,11 +493,11 @@ class PipestatManager:
         else:
             raise NoBackendSpecifiedError()
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Generate string representation of the object.
 
         Returns:
-            str: String representation of the object.
+            String representation of the object.
         """
         res = f"{self.__class__.__name__} ({self.cfg[PIPELINE_NAME]})"
         res += "\nBackend: {}".format(
@@ -801,8 +801,8 @@ class PipestatManager:
     @require_backend
     def clear_status(
         self,
-        record_identifier: str = None,
-        flag_names: list[str] = None,
+        record_identifier: str | None = None,
+        flag_names: list[str] | None = None,
     ) -> list[str | None]:
         """Remove status flag files for a record.
 
@@ -843,7 +843,7 @@ class PipestatManager:
     @require_backend
     def get_status(
         self,
-        record_identifier: str = None,
+        record_identifier: str | None = None,
     ) -> str | None:
         """Get the current pipeline status for a record.
 
@@ -991,8 +991,8 @@ class PipestatManager:
     @require_backend
     def remove(
         self,
-        record_identifier: str = None,
-        result_identifier: str = None,
+        record_identifier: str | None = None,
+        result_identifier: str | None = None,
         level: str | None = None,
     ) -> bool:
         """Remove a result or an entire record.
@@ -1324,7 +1324,7 @@ class PipestatManager:
     @require_backend
     def retrieve_one(
         self,
-        record_identifier: str = None,
+        record_identifier: str | None = None,
         result_identifier: str | list[str] | None = None,
         level: str | None = None,
     ) -> Any | dict[str, Any]:
@@ -1418,7 +1418,7 @@ class PipestatManager:
 
     def retrieve_history(
         self,
-        record_identifier: str = None,
+        record_identifier: str | None = None,
         result_identifier: str | list[str] | None = None,
     ) -> Any | dict[str, Any]:
         """Retrieve the overwrite history for a record's results.
@@ -1555,7 +1555,7 @@ class PipestatManager:
     def set_status(
         self,
         status_identifier: str,
-        record_identifier: str = None,
+        record_identifier: str | None = None,
         job_id: str | None = None,
     ) -> None:
         """Set the pipeline run status for a record.
@@ -1591,7 +1591,7 @@ class PipestatManager:
         self.backend.set_status(status_identifier, r_id, job_id=job_id or current_job_id())
 
     @require_backend
-    def get_status_job_id(self, record_identifier: str = None) -> str | None:
+    def get_status_job_id(self, record_identifier: str | None = None) -> str | None:
         """Get the job id stored with a record's current status.
 
         Example:
@@ -1612,7 +1612,7 @@ class PipestatManager:
     @require_backend
     def resolve_status(
         self,
-        record_identifier: str = None,
+        record_identifier: str | None = None,
         job_state_fn: Callable[[str], str] | None = None,
     ) -> StatusResolution:
         """Get a record's status and whether a 'running' status is stale.

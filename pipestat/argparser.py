@@ -49,28 +49,28 @@ __all__ = (
 )
 
 
-def _env_txt(arg_name):
+def _env_txt(arg_name: str) -> str:
     """Check if env var set and produce text.
 
     Args:
-        arg_name (str): Argument name.
+        arg_name: Argument name.
 
     Returns:
-        str: Text describing environment variable status.
+        Text describing environment variable status.
     """
     arg_val = os.environ.get(ENV_VARS[arg_name])
     txt = f"If not provided '{ENV_VARS[arg_name]}' env var will be used. "
     return txt + ("Currently not set" if arg_val is None else f"Currently set to: {arg_val}")
 
 
-def build_argparser(desc):
+def build_argparser(desc: str) -> argparse.ArgumentParser:
     """Builds argument parser.
 
     Args:
-        desc (str): Additional description to print in help.
+        desc: Additional description to print in help.
 
     Returns:
-        argparse.ArgumentParser: Argument parser.
+        Argument parser.
     """
     banner = "%(prog)s - report pipeline results"
     additional_description = desc

@@ -3,8 +3,9 @@
 import copy
 import datetime
 import logging
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Optional
 
 from pydantic import ConfigDict, create_model
 from sqlalchemy import Column, UniqueConstraint, null
@@ -51,7 +52,7 @@ TITLE_COL_SPEC = (Optional[str], Field(default=None))
 THUMBNAIL_COL_SPEC = (Optional[Path], Field(default=None))
 
 
-def _custom_types_column_specifications():
+def _custom_types_column_specifications() -> dict[str, tuple[Any, Any]]:
     """Collection of the column specifications for the custom types."""
     return {
         "path": PATH_COL_SPEC,
@@ -60,7 +61,7 @@ def _custom_types_column_specifications():
     }
 
 
-def get_base_model():
+def get_base_model() -> type[SQLModel]:
     class BaseModel(SQLModel):
         __table_args__ = {"extend_existing": True}
 
@@ -72,9 +73,9 @@ def get_base_model():
 
 def _safe_pop_one_mapping(
     mappingkey: str,
-    data: Dict[str, Any],
+    data: dict[str, Any],
     info_name: str,
-    subkeys: Optional[List[str]] = None,
+    subkeys: list[str] | None = None,
 ) -> Any:
     """Pop a mapping from nested dictionary data.
 
@@ -127,41 +128,41 @@ class ParsedSchemaDB(ParsedSchema):
     # def __init__(self):
 
     @property
-    def pipeline_name(self):
+    def pipeline_name(self) -> str:
         """Return the declared name for the pipeline for which this schema's written."""
         return self._pipeline_name
 
     @property
-    def project_level_data(self):
+    def project_level_data(self) -> dict[str, Any]:
         """Return information relevant for a project-level pipeline."""
         return copy.deepcopy(self._project_level_data)
 
     @property
-    def results_data(self):
+    def results_data(self) -> dict[str, Any]:
         """Return union of sample- and project-level information."""
         return {**self.project_level_data, **self.sample_level_data}
 
     @property
-    def sample_level_data(self):
+    def sample_level_data(self) -> dict[str, Any]:
         """Return information relevant for a sample-level pipeline."""
         return copy.deepcopy(self._sample_level_data)
 
     @property
-    def status_data(self):
+    def status_data(self) -> dict[str, Any]:
         """Return information relevant to pipeline status."""
         return copy.deepcopy(self._status_data)
 
     @property
-    def project_table_name(self):
+    def project_table_name(self) -> str:
         """Return the name of the database table for project-level information."""
         return self._table_name("project")
 
     @property
-    def sample_table_name(self):
+    def sample_table_name(self) -> str:
         """Return the name of the database table for sample-level information."""
         return self._table_name("sample")
 
-    def _make_field_definitions(self, data: Dict[str, Any], require_type: bool):
+    def _make_field_definitions(self, data: dict[str, Any], require_type: bool) -> dict[str, Any]:
         # TODO: default to string if no type key?
         # TODO: parse "required" ?
         defs = {}
@@ -202,23 +203,23 @@ class ParsedSchemaDB(ParsedSchema):
         return defs
 
     @staticmethod
-    def _get_data_type(type_name):
+    def _get_data_type(type_name: str) -> type:
         t = CLASSES_BY_TYPE[type_name]
         # return ARRAY if t == list else t
         return t
 
     @property
-    def file_like_table_name(self):
+    def file_like_table_name(self) -> str:
         return self._table_name("files")
 
-    def build_history_model(self, pipeline_type):
+    def build_history_model(self, pipeline_type: str) -> tuple[type[SQLModel], str] | None:
         """Creates model for history ORM.
 
         Args:
-            pipeline_type (str): Project or sample-level pipeline.
+            pipeline_type: Project or sample-level pipeline.
 
         Returns:
-            tuple: (model, table_name).
+            The model class and its table name, or None if the schema declares no results.
         """
         if pipeline_type == "project":
             history_table_name = self.project_table_name + "_history"
@@ -262,7 +263,7 @@ class ParsedSchemaDB(ParsedSchema):
 
         return history_model, history_table_name
 
-    def build_model(self, pipeline_type):
+    def build_model(self, pipeline_type: str) -> type[SQLModel] | None:
         if pipeline_type == "project":
             data = self.project_level_data
             # if using the same output schema and thus, pipeline name for samples and project
@@ -300,17 +301,17 @@ class ParsedSchemaDB(ParsedSchema):
             **field_defs,
         )
 
-    def build_status_job_model(self, pipeline_type):
+    def build_status_job_model(self, pipeline_type: str) -> tuple[type[SQLModel], str]:
         """Create the model for the '<results table>_status_job' side table.
 
         It holds, per record, the status and the id of the job that set it. A
         separate table keeps existing results tables unchanged.
 
         Args:
-            pipeline_type (str): Project or sample-level pipeline.
+            pipeline_type: Project or sample-level pipeline.
 
         Returns:
-            tuple: (model, table_name).
+            The model class and its table name.
         """
         if pipeline_type not in ("project", "sample"):
             raise PipestatError(
@@ -334,7 +335,7 @@ class ParsedSchemaDB(ParsedSchema):
         )
         return model, table_name
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Create simple dictionary representation of this instance."""
         data = {SCHEMA_PIPELINE_NAME_KEY: self.pipeline_name}
         for key, values in [
@@ -347,7 +348,7 @@ class ParsedSchemaDB(ParsedSchema):
         return data
 
     @staticmethod
-    def _add_project_name_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_project_name_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if PROJECT_NAME in field_defs:
             raise SchemaError(
                 f"'{PROJECT_NAME}' is reserved as identifier and can't be part of schema."
@@ -358,7 +359,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_pipeline_name_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_pipeline_name_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if PIPELINE_NAME in field_defs:
             raise SchemaError(
                 f"'{PIPELINE_NAME}' is reserved as identifier and can't be part of schema."
@@ -369,7 +370,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_id_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_id_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if ID_KEY in field_defs:
             raise SchemaError(
                 f"'{ID_KEY}' is reserved for primary key and can't be part of schema."
@@ -381,7 +382,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_record_identifier_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_record_identifier_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if RECORD_IDENTIFIER in field_defs:
             raise SchemaError(
                 f"'{RECORD_IDENTIFIER}' is reserved as identifier and can't be part of schema."
@@ -392,7 +393,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_sample_name_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_sample_name_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if SAMPLE_NAME in field_defs:
             raise SchemaError(
                 f"'{SAMPLE_NAME}' is reserved as identifier and can't be part of schema."
@@ -403,7 +404,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_status_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_status_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if STATUS in field_defs:
             raise SchemaError(
                 f"'{STATUS}' is reserved for status reporting and can't be part of schema."
@@ -414,7 +415,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_created_time_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_created_time_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if CREATED_TIME in field_defs:
             raise SchemaError(
                 f"'{CREATED_TIME}' is reserved for time reporting and can't be part of schema."
@@ -425,7 +426,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_modified_time_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_modified_time_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         if MODIFIED_TIME in field_defs:
             raise SchemaError(
                 f"'{MODIFIED_TIME}' is reserved for time reporting and can't be part of schema."
@@ -436,7 +437,7 @@ class ParsedSchemaDB(ParsedSchema):
         return field_defs
 
     @staticmethod
-    def _add_extended_data_field(field_defs: Dict[str, Any]) -> Dict[str, Any]:
+    def _add_extended_data_field(field_defs: dict[str, Any]) -> dict[str, Any]:
         """Add catch-all JSONB column for additional properties not in schema."""
         field_defs["pipestat_extended_data"] = (
             Optional[dict],
@@ -448,7 +449,9 @@ class ParsedSchemaDB(ParsedSchema):
         return f"{self.pipeline_name}__{suffix}"
 
 
-def _create_model(table_name: str, table_args=None, **kwargs):
+def _create_model(
+    table_name: str, table_args: tuple[Any, ...] | None = None, **kwargs: Any
+) -> type[SQLModel]:
     """Create a SQLModel class dynamically, using cache to avoid duplicate warnings.
 
     Args:
@@ -483,7 +486,7 @@ def _create_model(table_name: str, table_args=None, **kwargs):
     return model
 
 
-def _recursively_replace_custom_types(s: Dict[str, Any]) -> Dict[str, Any]:
+def _recursively_replace_custom_types(s: dict[str, Any]) -> dict[str, Any]:
     """Replace the custom types in pipestat schema with canonical types.
 
     Args:
