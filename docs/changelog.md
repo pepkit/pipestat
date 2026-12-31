@@ -2,9 +2,18 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
-## [0.15.1] -- unreleased
+## [0.16.0] - 2026-12-31
+### Changed
+- Requires Python 3.11 or newer; Python 3.10 reached end of life in October 2026
+- `RecordNotFoundError`, `ColumnNotFoundError` and `PipelineTypeNotSuppliedError` are now `PipestatError`s, so `except PipestatError` catches them. They are still `LookupError`s
+- Every function has type hints, and docstrings no longer repeat the types
+
 ### Fixed
 - With a per-record `results_file_path` (one holding `{record_identifier}`, so each record keeps its results in its own sub-directory), a manager built without a `record_identifier` looked for every record's status flags in a directory named literally `{record_identifier}`. `get_status` therefore returned `None` for every record and `set_status` wrote the flag into that literal directory. This is how looper builds a manager, so `looper check` showed no statuses and `looper rerun` skipped every sample, failed ones included. The flag directory is now resolved for the record being asked about.
+- File backend: a record whose name starts with another record's name read that record's status flag. With `s1_extra` set to `failed`, `get_status("s1")` returned `failed` for a record that never had a status, and `set_status("s1", ...)` crashed
+- File backend: a record with more than one status flag file now raises `PipestatDataError`, naming the files, instead of an `AssertionError`
+- PEPhub backend: `get_status` could raise `KeyError` for a record with no status column instead of returning `None`
+- `remove_record` returned `None` on the database and PEPhub backends. On every backend it now returns `True` when it removes the record and `False` when `rm_record` is `False`
 
 ## [0.15.0] - 2026-12-23
 ### Changed
