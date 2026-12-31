@@ -60,6 +60,11 @@ test = [
     "coverage",
 ]
 
+[dependency-groups]
+dev = [
+    "ruff==0.17.8",  # CI's shared lint job installs this same version
+]
+
 [tool.pytest.ini_options]
 addopts = "-rfE"
 testpaths = ["tests"]
