@@ -181,8 +181,17 @@ class FileBackend(PipestatBackend):
         """
         r_id = record_identifier
         status_file_dir = self.resolve_status_file_dir(r_id)
-        regex = os.path.join(status_file_dir, f"{self.pipeline_name}_{r_id}_*.flag")
+        prefix = f"{self.pipeline_name}_{r_id}_"
+        regex = os.path.join(status_file_dir, f"{prefix}*.flag")
         file_list = glob(regex)
+        if self.status_schema:
+            # The glob also matches records whose name starts with this one, e.g. 's1_extra'
+            # for 's1'. Keep only flags whose remaining name part is a known status.
+            file_list = [
+                f
+                for f in file_list
+                if os.path.basename(f)[len(prefix) : -len(".flag")] in self.status_schema
+            ]
         if len(file_list) > 1:
             _LOGGER.warning("Multiple flag files found")
             return file_list
