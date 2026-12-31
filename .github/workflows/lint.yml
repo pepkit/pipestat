@@ -1,0 +1,8 @@
+name: Lint
+
+on: [push, pull_request]
+
+jobs:
+  lint:
+    name: Lint
+    uses: databio/actions/.github/workflows/ruff.yml@master

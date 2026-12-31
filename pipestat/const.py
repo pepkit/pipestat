@@ -1,4 +1,4 @@
-"""Project-wide constants"""
+"""Project-wide constants."""
 
 import os
 from pathlib import Path
@@ -177,16 +177,17 @@ APPEARANCE_BY_FLAG = {
 }
 
 
-def _get_apperance_dict(type, templ=APPEARANCE_BY_FLAG):
-    """
-    Based on the type of the HTML element provided construct the appearance mapping using the template.
+def _get_apperance_dict(
+    type: str, templ: dict[str, dict[str, str]] = APPEARANCE_BY_FLAG
+) -> dict[str, dict[str, str]]:
+    """Based on the type of the HTML element provided construct the appearance mapping using the template.
 
     Args:
-        type (str): Type of HTML element to populate template with.
-        templ (dict): Appearance template to populate.
+        type: Type of HTML element to populate template with.
+        templ: Appearance template to populate.
 
     Returns:
-        dict: Populated appearance template.
+        Populated appearance template.
     """
     from copy import deepcopy
 

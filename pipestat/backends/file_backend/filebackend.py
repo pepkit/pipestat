@@ -1,20 +1,21 @@
 import datetime
 import operator
 import os.path
+from collections.abc import Callable
 from copy import deepcopy
 from functools import reduce
 from glob import glob
 from itertools import chain
 from logging import getLogger
-from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, Literal
 
 from ubiquerg import create_lock, remove_lock
 from yacman import YAMLConfigManager, write_lock
 
 from ...backends.abstract import PipestatBackend
 from ...const import CREATED_TIME, DATE_FORMAT, HISTORY_KEY, META_KEY, MODIFIED_TIME, PKG_NAME
-from ...exceptions import PipestatError, UnrecognizedStatusError
-from ...helpers import get_all_result_files
+from ...exceptions import PipestatDataError, PipestatError, UnrecognizedStatusError
+from ...helpers import get_all_result_files, make_subdirectories
 
 _LOGGER = getLogger(PKG_NAME)
 
@@ -23,19 +24,18 @@ class FileBackend(PipestatBackend):
     def __init__(
         self,
         results_file_path: str,
-        record_identifier: Optional[str] = None,
-        pipeline_name: Optional[str] = None,
-        pipeline_type: Optional[str] = None,
-        parsed_schema: Optional[str] = None,
-        status_schema: Optional[str] = None,
-        status_file_dir: Optional[str] = None,
-        result_formatter: Optional[staticmethod] = None,
-        multi_pipelines: Optional[bool] = None,
+        record_identifier: str | None = None,
+        pipeline_name: str | None = None,
+        pipeline_type: str | None = None,
+        parsed_schema: str | None = None,
+        status_schema: dict[str, Any] | None = None,
+        status_file_dir: str | None = None,
+        result_formatter: Callable | None = None,
+        multi_pipelines: bool | None = None,
         validate_results: bool = True,
         additional_properties: bool | None = None,
-    ):
-        """
-        Class representing a File backend.
+    ) -> None:
+        """Class representing a File backend.
 
         Note: The file backend uses one YAML file per project. The file path
         itself provides natural project separation, so project_name is not
@@ -43,17 +43,17 @@ class FileBackend(PipestatBackend):
         only for metadata and display purposes.
 
         Args:
-            results_file_path (str): YAML file to report into, if file is used as the object back-end.
-            record_identifier (str, optional): Record identifier to report for. This creates a weak bound to the record, which can be overridden in this object method calls.
-            pipeline_name (str, optional): Name of pipeline associated with result.
-            pipeline_type (str, optional): "sample" or "project".
-            parsed_schema (str, optional): Results output schema.
-            status_schema (str, optional): Schema containing pipeline statuses e.g. 'running'.
-            status_file_dir (str, optional): Directory for placing status flags.
-            result_formatter (staticmethod, optional): Function for formatting result.
-            multi_pipelines (bool, optional): Allows for running multiple pipelines for one file backend.
-            validate_results (bool, optional): Whether to validate results against schema. Defaults to True.
-            additional_properties (bool | None, optional): Override for allowing results not in schema.
+            results_file_path: YAML file to report into, if file is used as the object back-end.
+            record_identifier: Record identifier to report for. This creates a weak bound to the record, which can be overridden in this object method calls.
+            pipeline_name: Name of pipeline associated with result.
+            pipeline_type: "sample" or "project".
+            parsed_schema: Results output schema.
+            status_schema: Status schema, mapping each pipeline status (e.g. 'running') to its definition.
+            status_file_dir: Directory for placing status flags.
+            result_formatter: Function for formatting result.
+            multi_pipelines: Allows for running multiple pipelines for one file backend.
+            validate_results: Whether to validate results against schema. Defaults to True.
+            additional_properties: Override for allowing results not in schema.
                 If None, uses schema's additionalProperties setting (per JSON Schema spec, defaults to True).
         """
         super().__init__(pipeline_type)
@@ -74,10 +74,7 @@ class FileBackend(PipestatBackend):
         self.determine_results_file()
 
     def determine_results_file(self) -> None:
-        """
-        Initialize or load results_file from given path.
-        """
-
+        """Initialize or load results_file from given path."""
         if "{record_identifier}" in self.results_file_path:
             # Template path: _data will be initialized per-record when resolved
             self._data = None
@@ -95,16 +92,14 @@ class FileBackend(PipestatBackend):
         self,
         record_identifier: str,
     ) -> bool:
-        """
-        Check if the specified record exists in self._data.
+        """Check if the specified record exists in self._data.
 
         Args:
-            record_identifier (str): Record to check for.
+            record_identifier: Record to check for.
 
         Returns:
-            bool: Whether the record exists in the table.
+            Whether the record exists in the table.
         """
-
         if self._data is None:
             return False
         return (
@@ -113,19 +108,17 @@ class FileBackend(PipestatBackend):
         )
 
     def clear_status(
-        self, record_identifier: Optional[str] = None, flag_names: Optional[List[str]] = None
-    ) -> List[Union[str, None]]:
-        """
-        Remove status flags.
+        self, record_identifier: str | None = None, flag_names: list[str] | None = None
+    ) -> list[str | None]:
+        """Remove status flags.
 
         Args:
-            record_identifier (str, optional): Name of the record to remove flags for.
-            flag_names (List[str], optional): Names of flags to remove; if unspecified, all schema-defined flag names will be used.
+            record_identifier: Name of the record to remove flags for.
+            flag_names: Names of flags to remove; if unspecified, all schema-defined flag names will be used.
 
         Returns:
-            List[str]: Collection of names of flags removed.
+            Collection of names of flags removed.
         """
-
         flag_names = flag_names or list(self.status_schema.keys())
         if isinstance(flag_names, str):
             flag_names = [flag_names]
@@ -145,11 +138,10 @@ class FileBackend(PipestatBackend):
         return removed
 
     def count_records(self) -> int:
-        """
-        Count records.
+        """Count records.
 
         Returns:
-            int: Number of records.
+            Number of records.
         """
         if self._data is None:
             return 0
@@ -158,20 +150,48 @@ class FileBackend(PipestatBackend):
         except (KeyError, TypeError):
             return 0
 
-    def get_flag_file(self, record_identifier: Optional[str] = None) -> Union[str, List[str], None]:
-        """
-        Get path to the status flag file for the specified record.
+    def resolve_status_file_dir(self, record_identifier: str | None = None) -> str:
+        """Get the status flag directory for one record.
+
+        When the configured results file path holds a "{record_identifier}"
+        placeholder, each record keeps its results and its status flags in its
+        own sub-directory, so the flag directory is a template too. Substitute
+        the record into it; otherwise all records share one directory and the
+        configured value is already correct.
 
         Args:
-            record_identifier (str, optional): Unique record identifier.
+            record_identifier: Unique record identifier.
 
         Returns:
-            str | list[str] | None: Path to the status flag file.
+            Directory holding the status flags for this record.
         """
+        r_id = record_identifier or self.record_identifier
+        if r_id and "{record_identifier}" in self.status_file_dir:
+            return self.status_file_dir.format(record_identifier=r_id)
+        return self.status_file_dir
 
+    def get_flag_file(self, record_identifier: str | None = None) -> str | list[str] | None:
+        """Get path to the status flag file for the specified record.
+
+        Args:
+            record_identifier: Unique record identifier.
+
+        Returns:
+            Path to the status flag file.
+        """
         r_id = record_identifier
-        regex = os.path.join(self.status_file_dir, f"{self.pipeline_name}_{r_id}_*.flag")
+        status_file_dir = self.resolve_status_file_dir(r_id)
+        prefix = f"{self.pipeline_name}_{r_id}_"
+        regex = os.path.join(status_file_dir, f"{prefix}*.flag")
         file_list = glob(regex)
+        if self.status_schema:
+            # The glob also matches records whose name starts with this one, e.g. 's1_extra'
+            # for 's1'. Keep only flags whose remaining name part is a known status.
+            file_list = [
+                f
+                for f in file_list
+                if os.path.basename(f)[len(prefix) : -len(".flag")] in self.status_schema
+            ]
         if len(file_list) > 1:
             _LOGGER.warning("Multiple flag files found")
             return file_list
@@ -182,22 +202,27 @@ class FileBackend(PipestatBackend):
             return None
         pass
 
-    def get_status(self, record_identifier: str) -> Optional[str]:
-        """
-        Get the current pipeline status.
+    def get_status(self, record_identifier: str) -> str | None:
+        """Get the current pipeline status.
 
         Args:
-            record_identifier (str): Record identifier to set the pipeline status for.
+            record_identifier: Record identifier to set the pipeline status for.
 
         Returns:
-            str: Status identifier, e.g. 'running'.
+            Status identifier, e.g. 'running'.
+
+        Raises:
+            PipestatDataError: If the record has more than one status flag file.
         """
         r_id = record_identifier or self.record_identifier
         flag_file = self.get_flag_file(record_identifier=record_identifier)
-        if flag_file is not None:
-            assert isinstance(flag_file, str), TypeError(
-                "Flag file path is expected to be a str, were multiple flags found?"
+        if isinstance(flag_file, list):
+            raise PipestatDataError(
+                f"Found {len(flag_file)} status flag files for record '{r_id}', expected one: "
+                f"{', '.join(sorted(flag_file))}. Delete the extra files, or call "
+                f"clear_status(record_identifier='{r_id}') and set the status again."
             )
+        if flag_file is not None:
             try:
                 with open(flag_file, "r") as f:
                     status = f.read()
@@ -207,44 +232,41 @@ class FileBackend(PipestatBackend):
                 return None
         _LOGGER.debug(
             f"Could not determine status for '{r_id}' record. "
-            f"No flags found in: {self.status_file_dir}"
+            f"No flags found in: {self.resolve_status_file_dir(r_id)}"
         )
         return None
 
     def get_status_flag_path(
-        self, status_identifier: str, record_identifier: Optional[str] = None
+        self, status_identifier: str, record_identifier: str | None = None
     ) -> str:
-        """
-        Get the path to the status file flag.
+        """Get the path to the status file flag.
 
         Args:
-            status_identifier (str): One of the defined status IDs in schema.
-            record_identifier (str, optional): Unique record ID.
+            status_identifier: One of the defined status IDs in schema.
+            record_identifier: Unique record ID.
 
         Returns:
-            str: Absolute path to the flag file or None if object is backed by a DB.
+            Absolute path to the flag file or None if object is backed by a DB.
         """
-
         r_id = record_identifier
         return os.path.join(
-            self.status_file_dir,
+            self.resolve_status_file_dir(r_id),
             f"{self.pipeline_name}_{r_id}_{status_identifier}.flag",
         )
 
     def list_results(
         self,
-        restrict_to: Optional[List[str]] = None,
-        record_identifier: Optional[str] = None,
-    ) -> List[str]:
-        """
-        Lists all, or a selected set of, reported results.
+        restrict_to: list[str] | None = None,
+        record_identifier: str | None = None,
+    ) -> list[str]:
+        """Lists all, or a selected set of, reported results.
 
         Args:
-            restrict_to (List[str], optional): Selected subset of names of results to list.
-            record_identifier (str, optional): Unique identifier of the record.
+            restrict_to: Selected subset of names of results to list.
+            record_identifier: Unique identifier of the record.
 
         Returns:
-            List[str]: Names of results which exist.
+            Names of results which exist.
         """
         record_identifier = record_identifier or self.record_identifier
 
@@ -262,23 +284,21 @@ class FileBackend(PipestatBackend):
 
     def remove(
         self,
-        record_identifier: Optional[str] = None,
-        result_identifier: Optional[str] = None,
+        record_identifier: str | None = None,
+        result_identifier: str | None = None,
     ) -> bool:
-        """
-        Remove a result.
+        """Remove a result.
 
         If no result ID specified or last result is removed, the entire record
         will be removed.
 
         Args:
-            record_identifier (str, optional): Unique identifier of the record.
-            result_identifier (str, optional): Name of the result to be removed or None if the record should be removed.
+            record_identifier: Unique identifier of the record.
+            result_identifier: Name of the result to be removed or None if the record should be removed.
 
         Returns:
-            bool: Whether the result has been removed.
+            Whether the result has been removed.
         """
-
         record_identifier = record_identifier or self.record_identifier
 
         rm_record = True if result_identifier is None else False
@@ -333,18 +353,17 @@ class FileBackend(PipestatBackend):
 
     def remove_record(
         self,
-        record_identifier: Optional[str] = None,
-        rm_record: Optional[bool] = False,
+        record_identifier: str | None = None,
+        rm_record: bool | None = False,
     ) -> bool:
-        """
-        Remove a record, requires rm_record to be True.
+        """Remove a record, requires rm_record to be True.
 
         Args:
-            record_identifier (str, optional): Unique identifier of the record.
-            rm_record (bool, optional): Bool for removing record.
+            record_identifier: Unique identifier of the record.
+            rm_record: Bool for removing record.
 
         Returns:
-            bool: Whether the result has been removed.
+            True if the record was removed, False if it was not (or rm_record is False).
         """
         if rm_record:
             try:
@@ -362,32 +381,31 @@ class FileBackend(PipestatBackend):
             _LOGGER.info(
                 f" rm_record flag is set to False, aborting Removing '{record_identifier}' record"
             )
+            return False
 
     def report(
         self,
-        values: Dict[str, Any],
-        record_identifier: Optional[str] = None,
+        values: dict[str, Any],
+        record_identifier: str | None = None,
         force_overwrite: bool = True,
-        result_formatter: Optional[staticmethod] = None,
+        result_formatter: Callable | None = None,
         history_enabled: bool = True,
-    ) -> Union[List[str], bool]:
-        """
-        Update the value of a result in a current namespace.
+    ) -> list[str] | bool:
+        """Update the value of a result in a current namespace.
 
         This method overwrites any existing data and creates the required
         hierarchical mapping structure if needed.
 
         Args:
-            values (Dict[str, Any]): Dict of results identifiers and values to be reported.
-            record_identifier (str, optional): Unique identifier of the record.
-            force_overwrite (bool): Toggles force overwriting results, defaults to False.
-            result_formatter (staticmethod, optional): Function for formatting result.
-            history_enabled (bool): Enable history tracking.
+            values: Dict of results identifiers and values to be reported.
+            record_identifier: Unique identifier of the record.
+            force_overwrite: Toggles force overwriting results, defaults to False.
+            result_formatter: Function for formatting result.
+            history_enabled: Enable history tracking.
 
         Returns:
-            bool | list[str]: Return list of formatted string.
+            Return list of formatted string.
         """
-
         # record_identifier = record_identifier or self.record_identifier
         record_identifier = record_identifier
 
@@ -480,15 +498,14 @@ class FileBackend(PipestatBackend):
 
         return results_formatted
 
-    def select_distinct(self, columns: Union[str, List[str]]) -> List[Tuple]:
-        """
-        Retrieve distinct results given a list of columns.
+    def select_distinct(self, columns: str | list[str]) -> list[tuple]:
+        """Retrieve distinct results given a list of columns.
 
         Args:
-            columns (str | List[str]): Column columns to include in the result.
+            columns: Column columns to include in the result.
 
         Returns:
-            List[Tuple]: Returns distinct values.
+            Returns distinct values.
         """
         if isinstance(columns, str):
             columns = [columns]
@@ -522,36 +539,35 @@ class FileBackend(PipestatBackend):
         project context.
 
         Returns:
-            list[str]: Single-element list with the project name.
+            Single-element list with the project name.
         """
         return [self.pipeline_name]
 
     def select_records(
         self,
-        columns: Optional[List[str]] = None,
-        filter_conditions: Optional[List[Dict[str, Any]]] = None,
-        limit: Optional[int] = 1000,
-        cursor: Optional[int] = None,
-        bool_operator: Optional[str] = "AND",
-        meta_data_bool: Optional[bool] = False,
-    ) -> Dict[str, Any]:
-        """
-        Select records from the FileBackend.
+        columns: list[str] | None = None,
+        filter_conditions: list[dict[str, Any]] | None = None,
+        limit: int | None = 1000,
+        cursor: int | None = None,
+        bool_operator: str | None = "AND",
+        meta_data_bool: bool | None = False,
+    ) -> dict[str, Any]:
+        """Select records from the FileBackend.
 
         Args:
-            columns (list[str], optional): Columns to include in the result.
-            filter_conditions (list[dict], optional): e.g. [{"key": ["id"], "operator": "eq", "value": 1)], operator list:
+            columns: Columns to include in the result.
+            filter_conditions: e.g. [{"key": ["id"], "operator": "eq", "value": 1)], operator list:
                 - eq for ==
                 - lt for <
                 - ge for >=
                 - in for in_
-            limit (int, optional): Maximum number of results to retrieve per page.
-            cursor (int, optional): Cursor position to begin retrieving records.
-            bool_operator (str, optional): Perform filtering with AND or OR Logic.
-            meta_data_bool (bool, optional): Should this return associated meta data with records?
+            limit: Maximum number of results to retrieve per page.
+            cursor: Cursor position to begin retrieving records.
+            bool_operator: Perform filtering with AND or OR Logic.
+            meta_data_bool: Should this return associated meta data with records?
 
         Returns:
-            dict: records_dict = {
+            Records dict with structure: {
                 "total_size": int,
                 "page_size": int,
                 "next_page_token": int,
@@ -562,16 +578,14 @@ class FileBackend(PipestatBackend):
             _LOGGER.warning("Cursor not supported for FileBackend, ignoring cursor")
 
         def get_operator(op: Literal["eq", "lt", "ge", "gt", "in"]) -> Callable:
-            """
-            Get python operator for a given string.
+            """Get python operator for a given string.
 
             Args:
-                op (str): Desired operator, "eq", "lt".
+                op: Desired operator: "eq", "lt", "ge", "gt" or "in".
 
             Returns:
                 Operator function.
             """
-
             if op == "eq":
                 return operator.__eq__
             if op == "lt":
@@ -587,11 +601,10 @@ class FileBackend(PipestatBackend):
         def get_nested_column(
             result_value: dict, key_list: list, retrieved_operator: Callable
         ) -> bool:
-            """
-            Recursive function that evaluates a nested list of keys vs a value dict.
+            """Recursive function that evaluates a nested list of keys vs a value dict.
 
             Args:
-                result_value (dict): Nested dictionary.
+                result_value: Nested dictionary.
                 key_list: List of keys, e.g. keys that may be in the nested dictionary e.g. ['id', 'name'].
                 retrieved_operator: Operator function (ge, gt...).
 
@@ -724,20 +737,19 @@ class FileBackend(PipestatBackend):
     def set_status(
         self,
         status_identifier: str,
-        record_identifier: Optional[str] = None,
-        job_id: Optional[str] = None,
+        record_identifier: str | None = None,
+        job_id: str | None = None,
     ) -> None:
-        """
-        Set pipeline run status.
+        """Set pipeline run status.
 
         The status identifier needs to match one of identifiers specified in
         the status schema. A basic, ready to use, status schema is shipped with
         this package.
 
         Args:
-            status_identifier (str): Status to set, one of statuses defined in the status schema.
-            record_identifier (str, optional): Record identifier to set the pipeline status for.
-            job_id (str, optional): Id of the job that set the status. Written to a
+            status_identifier: Status to set, one of statuses defined in the status schema.
+            record_identifier: Record identifier to set the pipeline status for.
+            job_id: Id of the job that set the status. Written to a
                 '<flag>.job' file next to the flag; the flag itself is unchanged.
         """
         r_id = record_identifier or self.record_identifier
@@ -755,6 +767,9 @@ class FileBackend(PipestatBackend):
             os.remove(prev_flag_path)
             _remove_if_exists(prev_flag_path + ".job")
         flag_path = self.get_status_flag_path(status_identifier, record_identifier)
+        # With a per-record results path the flag directory is the record's own
+        # sub-directory, which need not exist yet.
+        make_subdirectories(flag_path)
         create_lock(flag_path)
         with open(flag_path, "w") as f:
             f.write(status_identifier)
@@ -769,19 +784,18 @@ class FileBackend(PipestatBackend):
         if prev_status:
             _LOGGER.debug(f"Changed status from '{prev_status}' to '{status_identifier}'")
 
-    def get_status_job_id(self, record_identifier: str) -> Optional[str]:
-        """
-        Get the job id stored with the current status flag.
+    def get_status_job_id(self, record_identifier: str) -> str | None:
+        """Get the job id stored with the current status flag.
 
         The id is ignored when its '<flag>.job' file is older than the flag,
         because a tool that does not know about job ids may have rewritten
         the flag since.
 
         Args:
-            record_identifier (str): Record identifier.
+            record_identifier: Record identifier.
 
         Returns:
-            str | None: The stored job id, or None.
+            The stored job id, or None.
         """
         flag_file = self.get_flag_file(record_identifier=record_identifier)
         if not isinstance(flag_file, str):
@@ -797,22 +811,15 @@ class FileBackend(PipestatBackend):
             return None
 
     def _htmlreportbuilder(self) -> None:
-        """
-        Build html report based on all reported results.
-        """
-
+        """Build html report based on all reported results."""
         # build new folder for the report
         self.reports_dir = os.path.join(self.results_file_path, "reports")
         _LOGGER.debug(f"Reports dir: {self.reports_dir}")
 
     def _init_results_file(self) -> None:
-        """
-        Initialize YAML results file if it does not exist.
+        """Initialize YAML results file if it does not exist.
 
         Read the data stored in the existing file into the memory otherwise.
-
-        Returns:
-            bool: Whether the file has been created.
         """
         _LOGGER.info(f"No results file yet, so creating '{self.results_file_path}'")
 
@@ -835,14 +842,10 @@ class FileBackend(PipestatBackend):
             data_locked.write()
 
     def aggregate_multi_results(self, results_directory: str) -> None:
-        """
-        Collects single results files and aggregates them into a new aggregate_results.yaml file.
+        """Collects single results files and aggregates them into a new aggregate_results.yaml file.
 
         Args:
-            results_directory (str): Directory containing subdirectories containing results.yaml files.
-
-        Returns:
-            None
+            results_directory: Directory containing subdirectories containing results.yaml files.
         """
         all_result_files = get_all_result_files(results_directory)
         if len(all_result_files) == 0:
@@ -903,9 +906,8 @@ class FileBackend(PipestatBackend):
                     f"Pipestat will not report multiple namespaces to one file unless `multi_pipelines` is True."
                 )
 
-    def _modify_history(self, data: Dict[str, Any], res_id: str, time: str, value: Any) -> None:
-        """
-        Modify File backend with each change.
+    def _modify_history(self, data: dict[str, Any], res_id: str, time: str, value: Any) -> None:
+        """Modify File backend with each change.
 
         data is the loaded yaml results file in dict format
         type = "report", "deletion"

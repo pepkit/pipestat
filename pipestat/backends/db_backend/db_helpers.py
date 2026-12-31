@@ -1,21 +1,22 @@
 # DB Sepcific imports
 import datetime
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 from urllib.parse import quote_plus
 
-from sqlmodel import Boolean, Float, Integer, String, and_, or_
+from sqlmodel import Boolean, Float, Integer, SQLModel, String, and_, or_
+from sqlmodel.sql.expression import Select, SelectOfScalar
 
 from pipestat.exceptions import MissingConfigDataError
 
 
-def construct_db_url(dbconf):
+def construct_db_url(dbconf: dict[str, Any]) -> str:
     """Builds database URL from config settings.
 
     Args:
-        dbconf (dict): Database configuration dictionary.
+        dbconf: Database configuration dictionary.
 
     Returns:
-        str: Database URL.
+        Database URL.
 
     Raises:
         MissingConfigDataError: If required configuration data is missing.
@@ -37,29 +38,28 @@ def construct_db_url(dbconf):
 
 
 def selection_filter(
-    ORM: Any,
-    statement: Any,
-    filter_conditions: Optional[List[Dict[str, Union[str, List[str]]]]] = None,
-    bool_operator: Optional[str] = "AND",
-) -> Any:
+    ORM: type[SQLModel],
+    statement: Select | SelectOfScalar,
+    filter_conditions: list[dict[str, str | list[str]]] | None = None,
+    bool_operator: str | None = "AND",
+) -> Select | SelectOfScalar:
     """Return filtered query based on condition.
 
     Args:
-        ORM (sqlalchemy.orm.DeclarativeMeta): Sqlalchemy ORM object.
-        statement (sqlalchemy.orm.Query): Sqlalchemy select statement (e.g. select([ORM]).
-        filter_conditions (list): List of filter conditions with structure:
+        ORM: SQLModel class for the table being queried.
+        statement: Select statement to add the filter to, e.g. select(ORM).
+        filter_conditions: List of filter conditions with structure:
             [{key: key, operator: operator, value: value}]
             Supported operators:
             - eq for ==
             - lt for <
             - ge for >=
             - in for in_
-        bool_operator (str): Boolean operator for combining filter conditions.
+        bool_operator: Boolean operator for combining filter conditions.
 
     Returns:
-        Any: Query statement.
+        Query statement.
     """
-
     if bool_operator.lower() == "or":
         sqlmodel_operator = or_
     elif bool_operator.lower() == "and":
@@ -119,15 +119,15 @@ def selection_filter(
     return statement
 
 
-def get_nested_column(ORM_column, key_list):
+def get_nested_column(ORM_column: Any, key_list: list[str]) -> Any:
     """Create statement for nested column in the database, column with json content inside.
 
     Args:
-        ORM_column (sqlalchemy.orm.DeclarativeMeta): Column attribute on the current ORM.
-        key_list (list): List of keys, e.g. if the column contains a complex object.
+        ORM_column: Column attribute on the current ORM.
+        key_list: List of keys, e.g. if the column contains a complex object.
 
     Returns:
-        sqlalchemy.orm.DeclarativeMeta: Column attribute of ORM.
+        Expression for the nested value inside the column.
     """
     if len(key_list) == 1:
         return ORM_column[key_list[0]]
@@ -139,10 +139,10 @@ def define_sqlalchemy_type(value: Any) -> Any:
     """Determine the type of the column (record) and return the corresponding sqlalchemy type.
 
     Args:
-        value (Any): Value of the column.
+        value: Value of the column.
 
     Returns:
-        Any: Sqlalchemy type.
+        Sqlalchemy type.
     """
     if isinstance(value, (list, tuple)):
         value = value[0]

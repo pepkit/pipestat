@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import List, Optional, Tuple, Union
+from typing import Any
 
 import fastapi
 import uvicorn
@@ -20,31 +20,29 @@ app = fastapi.FastAPI(
 
 
 class FilterQuery(BaseModel):
-    column_names: Union[List[str], None] = None
-    filter_conditions: Union[List[Tuple[str, str, str]], None] = None
+    column_names: list[str] | None = None
+    filter_conditions: list[tuple[str, str, str]] | None = None
 
 
-@app.get("/")
-async def home():
-    """
-    Display the home page.
+@app.get("/", response_model=None)
+async def home() -> dict[str, Any]:
+    """Display the home page.
 
     Returns:
-        dict: Home page message.
+        Home page message.
     """
     return {"Home": "Welcome"}
 
 
-@app.get("/data/{record_identifier}")
-async def retrieve_results_one_record(record_identifier: str):
-    """
-    Get all the results for one record.
+@app.get("/data/{record_identifier}", response_model=None)
+async def retrieve_results_one_record(record_identifier: str) -> dict[str, Any]:
+    """Get all the results for one record.
 
     Args:
-        record_identifier (str): Record identifier.
+        record_identifier: Record identifier.
 
     Returns:
-        dict: Result data for the record.
+        Result data for the record.
     """
     try:
         result = psm.retrieve_one(record_identifier=record_identifier)
@@ -53,13 +51,12 @@ async def retrieve_results_one_record(record_identifier: str):
     return {"result": result}
 
 
-@app.get("/data/")
-async def retrieve_all_records():
-    """
-    Get all reported records.
+@app.get("/data/", response_model=None)
+async def retrieve_all_records() -> dict[str, Any]:
+    """Get all reported records.
 
     Returns:
-        dict: All reported records.
+        All reported records.
     """
     try:
         result = psm.select_records()
@@ -68,17 +65,16 @@ async def retrieve_all_records():
     return {"result": result}
 
 
-@app.get("/data/{record_identifier}/{result_identifier}")
-async def retrieve_results(record_identifier: str, result_identifier: str):
-    """
-    Get specific result given a record identifier and a result identifier.
+@app.get("/data/{record_identifier}/{result_identifier}", response_model=None)
+async def retrieve_results(record_identifier: str, result_identifier: str) -> dict[str, Any]:
+    """Get specific result given a record identifier and a result identifier.
 
     Args:
-        record_identifier (str): Record identifier.
-        result_identifier (str): Result identifier.
+        record_identifier: Record identifier.
+        result_identifier: Result identifier.
 
     Returns:
-        dict: Specific result data.
+        Specific result data.
     """
     try:
         result = psm.retrieve_one(
@@ -90,18 +86,16 @@ async def retrieve_results(record_identifier: str, result_identifier: str):
     return {"result": result}
 
 
-@app.get("/output_schema/")
-async def retrieve_output_schema(pipeline_type: Optional[str] = None):
-    """
-    Get the output_schema used by the PipestatManager.
+@app.get("/output_schema/", response_model=None)
+async def retrieve_output_schema(pipeline_type: str | None = None) -> dict[str, Any]:
+    """Get the output_schema used by the PipestatManager.
 
     Args:
-        pipeline_type (str): Pipeline type ('sample' or 'project').
+        pipeline_type: Pipeline type ('sample' or 'project').
 
     Returns:
-        dict: Output schema.
+        Output schema.
     """
-
     if pipeline_type == "sample":
         return {"output schema": psm.schema._sample_level_data}
     if pipeline_type == "project":
@@ -112,29 +106,27 @@ async def retrieve_output_schema(pipeline_type: Optional[str] = None):
         return {"output schema": "output schema not found"}
 
 
-@app.get("/all_table_contents/")
-async def retrieve_table_contents():
-    """
-    Get all table contents.
+@app.get("/all_table_contents/", response_model=None)
+async def retrieve_table_contents() -> dict[str, Any]:
+    """Get all table contents.
 
     Returns:
-        dict: All table contents.
+        All table contents.
     """
     # Add skip and limit here as well.
     results = psm.select_records()
     return {"table_contents": results}
 
 
-@app.get("/{file_type}/")
-async def retrieve_filetype(file_type: str):
-    """
-    Get all records by filetype.
+@app.get("/{file_type}/", response_model=None)
+async def retrieve_filetype(file_type: str) -> dict[str, Any]:
+    """Get all records by filetype.
 
     Args:
-        file_type (str): File type to filter by.
+        file_type: File type to filter by.
 
     Returns:
-        dict: Records filtered by file type.
+        Records filtered by file type.
     """
     records_by_filetype = []
     all_records = psm.select_records()["records"]
@@ -148,10 +140,11 @@ async def retrieve_filetype(file_type: str):
     return {"records_by_filetype": records_by_filetype}
 
 
-@app.post("/filtered_table_contents/")
-async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] = None):
-    """
-    Get column contents for specific column names and/or filter conditions.
+@app.post("/filtered_table_contents/", response_model=None)
+async def retrieve_filtered_table_contents(
+    query_filter: FilterQuery | None = None,
+) -> dict[str, Any]:
+    """Get column contents for specific column names and/or filter conditions.
 
     Example query:
     {
@@ -162,10 +155,10 @@ async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] =
     }
 
     Args:
-        query_filter (FilterQuery): Optional filter query with column names and filter conditions.
+        query_filter: Optional filter query with column names and filter conditions.
 
     Returns:
-        dict: Filtered table contents.
+        Filtered table contents.
     """
     query_filter = query_filter or FilterQuery()
     results = psm.select_records(
@@ -178,12 +171,11 @@ async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] =
     return {"response": results}
 
 
-def create_global_pipestatmanager(pipestatcfg):
-    """
-    Build a global pipestatmanager to be used by the endpoints.
+def create_global_pipestatmanager(pipestatcfg: str) -> None:
+    """Build a global pipestatmanager to be used by the endpoints.
 
     Args:
-        pipestatcfg (str): Path to pipestat config file.
+        pipestatcfg: Path to pipestat config file.
     """
     global psm
     psm = SamplePipestatManager(config_file=pipestatcfg)
@@ -198,19 +190,18 @@ if __name__ != "__main__":
 
 
 def main(
-    configfile: Optional[str] = None,
-    host: Optional[str] = None,
-    port: Optional[int] = None,
-):
-    """
-    Passes relevant info to create a global pipestat manager and then utilizes uvicorn to run at the host address and port.
+    configfile: str | None = None,
+    host: str | None = None,
+    port: int | None = None,
+) -> None:
+    """Passes relevant info to create a global pipestat manager and then utilizes uvicorn to run at the host address and port.
 
     These parameters are passed during `pipestat serve` cli usage.
 
     Args:
-        configfile (str): A path to a pipestat configfile.
-        host (str): Host address for uvicorn server.
-        port (int): Port number for uvicorn server.
+        configfile: A path to a pipestat configfile.
+        host: Host address for uvicorn server.
+        port: Port number for uvicorn server.
     """
     pipestatcfg = configfile or os.environ.get("PIPESTAT_CONFIG")
     if pipestatcfg is None:

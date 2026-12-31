@@ -16,6 +16,18 @@ from .conftest import (
 
 
 class TestStatus:
+    def test_status_ignores_record_sharing_name_prefix(self, schema_file_path, tmp_path):
+        """A flag for 's1_extra' is not read as the status of 's1'."""
+        psm = SamplePipestatManager(
+            results_file_path=str(tmp_path / "results.yaml"),
+            schema_path=schema_file_path,
+        )
+        psm.set_status(record_identifier="s1_extra", status_identifier="failed")
+        assert psm.get_status(record_identifier="s1") is None
+        psm.set_status(record_identifier="s1", status_identifier="running")
+        assert psm.get_status(record_identifier="s1") == "running"
+        assert psm.get_status(record_identifier="s1_extra") == "failed"
+
     def test_status_file_default_location(self, schema_file_path, results_file_path):
         """status file location is set to the results file dir
         if not specified"""

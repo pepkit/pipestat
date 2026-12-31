@@ -12,14 +12,14 @@ jobs:
   pytest:
     strategy:
       matrix:
-        python-version: ["3.10", "3.14"]
+        python-version: ["3.11", "3.14"]
         os: [ubuntu-latest] # integration tests start PostgreSQL with docker, which ubuntu runners have
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up uv with Python ${{ matrix.python-version }}
-      uses: astral-sh/setup-uv@v6
+      uses: astral-sh/setup-uv@v10.3.0
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -27,3 +27,22 @@ jobs:
     # test (unit + tests/integration) with RUN_INTEGRATION_TESTS=true.
     - name: Run unit and integration tests
       run: tests/scripts/test-integration.sh --cov=./ --cov-report=xml
+
+  # The basic install, without the dbbackend and other extras: checks that pipestat
+  # imports and its basic features work. Tests that need an extra skip themselves.
+  pytest-basic-install:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Set up uv and Python
+      uses: astral-sh/setup-uv@v10.3.0
+      with:
+        python-version: "3.14"
+        activate-environment: true
+
+    - name: Install pipestat with only the test extra
+      run: uv pip install ".[test]"
+
+    - name: Run default tests
+      run: pytest tests

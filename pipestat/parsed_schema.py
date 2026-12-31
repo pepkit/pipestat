@@ -1,8 +1,8 @@
-"""Abstraction of a parse of a schema definition"""
+"""Abstraction of a parse of a schema definition."""
 
 import copy
 import logging
-from collections.abc import Mapping
+from collections.abc import ItemsView, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -49,15 +49,15 @@ def _safe_pop_one_mapping(
     """Pop a mapping from nested dictionary data.
 
     Args:
-        mappingkey (str): The dict key where the sample, project or status values are stored,
+        mappingkey: The dict key where the sample, project or status values are stored,
             e.g. data["mappingkey"].
-        data (Dict[str, Any]): Source dictionary.
-        info_name (str): Name for error messages.
-        subkeys (List[str], optional): If using JSON schema, the dict is nested further,
+        data: Source dictionary.
+        info_name: Name for error messages.
+        subkeys: If using JSON schema, the dict is nested further,
             e.g. data["properties"]["samples"]["mappingkey"]. Defaults to None.
 
     Returns:
-        Any: The extracted mapping value.
+        The extracted mapping value.
     """
     if subkeys:
         try:
@@ -224,15 +224,15 @@ class ParsedSchema(object):
                 f"{len(reserved_keywords_used)} reserved keyword(s) used: {', '.join(reserved_keywords_used)}"
             )
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Generate string representation of the object.
 
         Returns:
-            str: String representation of the object.
+            String representation of the object.
         """
         res = f"{self.__class__.__name__} ({self._pipeline_name})"
 
-        def add_props(props):
+        def add_props(props: ItemsView[str, Any]) -> str:
             res = ""
             if len(props) == 0:
                 res += "\n - None"
@@ -252,36 +252,36 @@ class ParsedSchema(object):
             res += add_props(self._status_data.items())
         return res
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """Generate string representation of the object.
 
         Returns:
-            str: String representation of the object.
+            String representation of the object.
         """
         return self.__str__()
 
     @property
-    def pipeline_name(self):
+    def pipeline_name(self) -> str:
         """Return the declared name for the pipeline for which this schema's written."""
         return self._pipeline_name
 
     @property
-    def project_level_data(self):
+    def project_level_data(self) -> dict[str, Any]:
         """Return information relevant for a project-level pipeline."""
         return copy.deepcopy(self._project_level_data)
 
     @property
-    def results_data(self):
+    def results_data(self) -> dict[str, Any]:
         """Return union of sample- and project-level information."""
         return {**self.project_level_data, **self.sample_level_data}
 
     @property
-    def sample_level_data(self):
+    def sample_level_data(self) -> dict[str, Any]:
         """Return information relevant for a sample-level pipeline."""
         return copy.deepcopy(self._sample_level_data)
 
     @property
-    def status_data(self):
+    def status_data(self) -> dict[str, Any]:
         """Return information relevant to pipeline status."""
         return copy.deepcopy(self._status_data)
 
@@ -305,10 +305,10 @@ class ParsedSchema(object):
         """Return additionalProperties setting for specified level.
 
         Args:
-            level: "sample" or "project"
+            level: "sample" or "project".
 
         Returns:
-            bool: Whether additional properties are allowed for that level.
+            Whether additional properties are allowed for that level.
         """
         if level == "project":
             return self._project_additional_properties
@@ -338,7 +338,7 @@ class ParsedSchema(object):
         """Create simple dictionary representation of this instance.
 
         Returns:
-            Dict[str, Any]: Dictionary representation of the parsed schema.
+            Dictionary representation of the parsed schema.
         """
         data = {SCHEMA_PIPELINE_NAME_KEY: self.pipeline_name}
         for key, values in [
@@ -358,10 +358,10 @@ def _recursively_replace_custom_types(s: dict[str, Any]) -> dict[str, Any]:
     """Replace the custom types in pipestat schema with canonical types.
 
     Args:
-        s (dict): Schema to replace types in.
+        s: Schema to replace types in.
 
     Returns:
-        dict: Schema with types replaced.
+        Schema with types replaced.
     """
     for k, v in s.items():
         missing_req_keys = [req for req in [SCHEMA_TYPE_KEY, SCHEMA_DESC_KEY] if req not in v]
@@ -397,13 +397,12 @@ def replace_JSON_refs(
     target_schema = copy.deepcopy(source_schema).
 
     Args:
-        target_schema (dict): Schema to replace types in.
-        source_schema (dict): Source schema containing $defs.
+        target_schema: Schema to replace types in.
+        source_schema: Source schema containing $defs.
 
     Returns:
-        dict: Schema with $refs replaced.
+        Schema with $refs replaced.
     """
-
     for k, v in list(target_schema.items()):
         if isinstance(v, dict):
             replace_JSON_refs(target_schema[k], source_schema)
