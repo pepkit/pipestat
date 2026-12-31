@@ -1,7 +1,7 @@
 import copy
 from collections.abc import Callable
 from logging import getLogger
-from typing import Any, Literal, NoReturn
+from typing import Any, Literal
 
 from peppy import pephubclient
 from peppy.pephubclient import PEPHubClient, RegistryPath
@@ -187,7 +187,7 @@ class PEPHUBBACKEND(PipestatBackend):
         self,
         record_identifier: str | None = None,
         rm_record: bool | None = False,
-    ) -> NoReturn:
+    ) -> bool:
         """Remove a record, requires rm_record to be True.
 
         Args:
@@ -195,7 +195,7 @@ class PEPHUBBACKEND(PipestatBackend):
             rm_record: Bool for removing record.
 
         Returns:
-            bool: Whether the result has been removed.
+            True if the record was removed, False if rm_record is False.
 
         Raises:
             RecordNotFoundError: If record not found.
@@ -207,8 +207,10 @@ class PEPHUBBACKEND(PipestatBackend):
                 tag=self.pep_registry.tag,
                 sample_name=record_identifier,
             )
+            return True
         else:
             _LOGGER.info(f" rm_record flag False, aborting Removing '{record_identifier}' record")
+            return False
 
     def report(
         self,

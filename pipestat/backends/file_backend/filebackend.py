@@ -363,7 +363,7 @@ class FileBackend(PipestatBackend):
             rm_record: Bool for removing record.
 
         Returns:
-            Whether the result has been removed.
+            True if the record was removed, False if it was not (or rm_record is False).
         """
         if rm_record:
             try:
@@ -381,6 +381,7 @@ class FileBackend(PipestatBackend):
             _LOGGER.info(
                 f" rm_record flag is set to False, aborting Removing '{record_identifier}' record"
             )
+            return False
 
     def report(
         self,

@@ -3,7 +3,7 @@ import datetime
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from logging import getLogger
-from typing import Any, NoReturn
+from typing import Any
 
 from sqlalchemy import inspect as sa_inspect
 from sqlmodel import Session, SQLModel, create_engine
@@ -302,7 +302,7 @@ class DBBackend(PipestatBackend):
         self,
         record_identifier: str | None = None,
         rm_record: bool | None = False,
-    ) -> NoReturn:
+    ) -> bool:
         """Remove a record, requires rm_record to be True.
 
         Args:
@@ -310,7 +310,7 @@ class DBBackend(PipestatBackend):
             rm_record: Bool for removing record.
 
         Returns:
-            bool: Whether the result has been removed.
+            True if the record was removed, False if rm_record is False.
 
         Raises:
             RecordNotFoundError: If record not found.
@@ -354,6 +354,7 @@ class DBBackend(PipestatBackend):
                         if status_job is not None:
                             s.delete(status_job)
                         s.commit()
+                    return True
                 else:
                     raise RecordNotFoundError(f"Record '{record_identifier}' not found")
             except Exception as e:
@@ -361,6 +362,7 @@ class DBBackend(PipestatBackend):
                 raise
         else:
             _LOGGER.info(f" rm_record flag False, aborting Removing '{record_identifier}' record")
+            return False
 
     def report(
         self,
