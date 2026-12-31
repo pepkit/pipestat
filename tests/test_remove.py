@@ -54,6 +54,24 @@ class TestRemoval:
             )
             assert len(result["records"]) == 0
 
+    @pytest.mark.backends("file", "db")
+    def test_remove_record_returns_whether_removed(
+        self, schema_file_path, config_file_path, backend, tmp_path
+    ):
+        """remove_record returns True when it removes the record, False when told not to."""
+        with db_context(backend):
+            args = dict(schema_path=schema_file_path)
+            if backend == "db":
+                args["config_file"] = config_file_path
+            else:
+                args["results_file_path"] = str(tmp_path / "results.yaml")
+            psm = SamplePipestatManager(**args)
+            psm.report(record_identifier="sample1", values={"number_of_things": 1})
+            assert psm.remove_record(record_identifier="sample1", rm_record=False) is False
+            assert psm.backend.check_record_exists(record_identifier="sample1")
+            assert psm.remove_record(record_identifier="sample1", rm_record=True) is True
+            assert not psm.backend.check_record_exists(record_identifier="sample1")
+
     @pytest.mark.parametrize("rec_id", ["sample1"])
     @pytest.mark.backends("file", "db")
     def test_remove_record(

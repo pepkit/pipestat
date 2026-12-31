@@ -212,9 +212,9 @@ class TestPEPHUBBackend:
 
     def test_pephub_backend_remove_record(self, psm):
         psm.report(record_identifier="test_pipestat_01", values=VAL_01)
-        psm.remove_record(record_identifier="test_pipestat_01", rm_record=False)
+        assert psm.remove_record(record_identifier="test_pipestat_01", rm_record=False) is False
         assert psm.backend.check_record_exists("test_pipestat_01")
-        psm.remove_record(record_identifier="test_pipestat_01", rm_record=True)
+        assert psm.remove_record(record_identifier="test_pipestat_01", rm_record=True) is True
         assert not psm.backend.check_record_exists("test_pipestat_01")
 
     def test_pephub_unsupported_funcs(self, psm):

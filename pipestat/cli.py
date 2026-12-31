@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import sys
@@ -32,8 +33,8 @@ from .pipestat import PipestatManager
 _LOGGER = getLogger(PKG_NAME)
 
 
-def main(test_args=None):
-    """Primary workflow"""
+def main(test_args: list[str] | None = None) -> None:
+    """Primary workflow."""
     from inspect import getdoc
 
     parser = logmuse.add_logging_options(build_argparser(getdoc(PipestatManager)))
@@ -78,7 +79,7 @@ def main(test_args=None):
             # at least config or results_file was found, so simply pass
             pass
 
-    def _create_psm_from_args(args):
+    def _create_psm_from_args(args: argparse.Namespace) -> PipestatManager:
         """Create PipestatManager from CLI args using the appropriate classmethod."""
         if args.config:
             return PipestatManager.from_config(

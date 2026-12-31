@@ -1,6 +1,6 @@
 [project]
 name = "pipestat"
-version = "0.15.0"
+version = "0.16.0"
 description = "A pipeline results reporter"
 readme = "README.md"
 license = "BSD-2-Clause"
@@ -57,6 +57,11 @@ test = [
     "pytest>=4.6.9",
     "pytest-cov>=2.8.1",
     "coverage",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.8",  # CI's shared lint job installs this same version
 ]
 
 [tool.pytest.ini_options]

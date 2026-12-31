@@ -1,15 +1,17 @@
-"""Generate HTML reports"""
+"""Generate HTML reports."""
 
 import csv
 import glob
 import os
 import shutil
 import sys
+from collections.abc import Callable, Iterable
 from copy import deepcopy
 from datetime import timedelta
 from importlib.metadata import version as get_version
 from json import dumps
 from logging import getLogger
+from typing import TYPE_CHECKING, Any
 
 import jinja2
 import yaml
@@ -28,6 +30,9 @@ from .const import (
 )
 from .helpers import make_subdirectories
 
+if TYPE_CHECKING:
+    from .pipestat import PipestatManager
+
 __version__ = get_version(PKG_NAME)
 _LOGGER = getLogger(PKG_NAME)
 
@@ -36,18 +41,16 @@ RECORD_PAGE_SIZE = 500
 
 
 class HTMLReportBuilder(object):
-    """Generate HTML summary report for project/samples"""
+    """Generate HTML summary report for project/samples."""
 
-    def __init__(self, prj, portable=False, mode="table"):
-        """
-        The Project defines the instance.
+    def __init__(self, prj: "PipestatManager", portable: bool = False, mode: str = "table") -> None:
+        """The Project defines the instance.
 
         Args:
-            prj (PipestatManager): Project with which to work/operate on.
-            portable (bool): Moves figures and report files to directory for easy sharing.
-            mode (str): Report mode - "table" (default) or "gallery" for image-centric view.
+            prj: Project with which to work/operate on.
+            portable: Moves figures and report files to directory for easy sharing.
+            mode: Report mode - "table" (default) or "gallery" for image-centric view.
         """
-
         self.prj = prj
         self.jinja_env = get_jinja_env()
 
@@ -72,18 +75,23 @@ class HTMLReportBuilder(object):
 
         _LOGGER.debug(f"Reports dir: {self.reports_dir}")
 
-    def __call__(self, pipeline_name, project_index_html=None, amendment=None, looper_samples=None):
-        """
-        Generate HTML report.
+    def __call__(
+        self,
+        pipeline_name: str,
+        project_index_html: str | None = None,
+        amendment: Iterable[str] | None = None,
+        looper_samples: list[Any] | None = None,
+    ) -> str:
+        """Generate HTML report.
 
         Args:
-            pipeline_name (str): ID of the pipeline to generate the report for.
+            pipeline_name: ID of the pipeline to generate the report for.
             project_index_html: Path to project index HTML.
-            amendment (Iterable[str]): Name indicating amendment to use, optional.
+            amendment: Name indicating amendment to use, optional.
             looper_samples: Looper samples.
 
         Returns:
-            str: Path to the index page of the generated HTML report.
+            Path to the index page of the generated HTML report.
         """
         # Generate HTML report
         self.pipeline_name = pipeline_name
@@ -129,7 +137,7 @@ class HTMLReportBuilder(object):
             self.create_index_html(navbar, self.create_footer())
         return self.index_html_path
 
-    def _records(self):
+    def _records(self) -> list[dict[str, Any]]:
         """All records for the backend's current pipeline type, read once per report.
 
         Every page builder iterates these rows instead of issuing its own select and
@@ -140,14 +148,14 @@ class HTMLReportBuilder(object):
             self._record_cache[key] = load_records(self.prj)
         return self._record_cache[key]
 
-    def _record_lookup(self):
+    def _record_lookup(self) -> dict[str, dict[str, Any]]:
         """Map record_identifier to its row for the backend's current pipeline type."""
         key = self.prj.backend.pipeline_type
         if key not in self._record_lookup_cache:
             self._record_lookup_cache[key] = {r["record_identifier"]: r for r in self._records()}
         return self._record_lookup_cache[key]
 
-    def _fetch_results(self, sample_name, **kwargs):
+    def _fetch_results(self, sample_name: str, **kwargs: Any) -> dict[str, Any]:
         """fetch_pipeline_results using the cached row, falling back to retrieve_one."""
         return fetch_pipeline_results(
             project=self.prj,
@@ -157,25 +165,22 @@ class HTMLReportBuilder(object):
             **kwargs,
         )
 
-    def _reset_pipeline_type(self):
-        """
-        The report logic will set the pipeline type when multi results is used. It must be reset or it causes issues.
-        """
+    def _reset_pipeline_type(self) -> None:
+        """The report logic will set the pipeline type when multi results is used. It must be reset or it causes issues."""
         self.prj.backend.pipeline_type = self.prj.pipeline_type
 
     def _create_copy_for_porting(self, parent_path: str, record_identifier: str) -> str:
-        """
-        Helper function that assists with copying images (pdfs).
+        """Helper function that assists with copying images (pdfs).
 
         Original images stay in their original location.
         This does NOT move the original data.
 
         Args:
-            parent_path (str): Path of existing file.
-            record_identifier (str): Record identifier.
+            parent_path: Path of existing file.
+            record_identifier: Record identifier.
 
         Returns:
-            str: New path if successful else returns parent path.
+            New path if successful else returns parent path.
         """
         destination_dir = os.path.join(self.pipeline_reports, "resources")
         full_name = os.path.basename(parent_path)
@@ -193,16 +198,15 @@ class HTMLReportBuilder(object):
 
         return destination_file
 
-    def create_object_parent_html(self, navbar, footer):
-        """
-        Generates a page listing all the project objects with links to individual object pages.
+    def create_object_parent_html(self, navbar: str, footer: str) -> str:
+        """Generates a page listing all the project objects with links to individual object pages.
 
         Args:
-            navbar (str): HTML to be included as the navbar in the main summary page.
-            footer (str): HTML to be included as the footer.
+            navbar: HTML to be included as the navbar in the main summary page.
+            footer: HTML to be included as the footer.
 
         Returns:
-            str: Rendered parent objects HTML file.
+            Rendered parent objects HTML file.
         """
         if not os.path.exists(self.pipeline_reports):
             os.makedirs(self.pipeline_reports)
@@ -227,16 +231,15 @@ class HTMLReportBuilder(object):
         _LOGGER.debug(f"object navbar_list_parent.html | template_vars:\n{template_vars}")
         return render_jinja_template("navbar_list_parent.html", self.jinja_env, template_vars)
 
-    def create_sample_parent_html(self, navbar, footer):
-        """
-        Generates a page listing all the project samples with links to individual sample pages.
+    def create_sample_parent_html(self, navbar: str, footer: str) -> str:
+        """Generates a page listing all the project samples with links to individual sample pages.
 
         Args:
-            navbar (str): HTML to be included as the navbar in the main summary page.
-            footer (str): HTML to be included as the footer.
+            navbar: HTML to be included as the navbar in the main summary page.
+            footer: HTML to be included as the footer.
 
         Returns:
-            str: Rendered parent samples HTML file.
+            Rendered parent samples HTML file.
         """
         if not os.path.exists(self.pipeline_reports):
             os.makedirs(self.pipeline_reports)
@@ -276,45 +279,47 @@ class HTMLReportBuilder(object):
         _LOGGER.debug(f"sample navbar_list_parent.html | template_vars:\n{template_vars}")
         return render_jinja_template("navbar_list_parent.html", self.jinja_env, template_vars)
 
-    def create_navbar(self, navbar_links, index_html_relpath):
-        """
-        Creates the navbar using the provided links.
+    def create_navbar(self, navbar_links: str, index_html_relpath: str) -> str:
+        """Creates the navbar using the provided links.
 
         Args:
-            navbar_links (str): HTML list of links to be inserted into a navbar.
-            index_html_relpath (str): Relative path to index HTML.
+            navbar_links: HTML list of links to be inserted into a navbar.
+            index_html_relpath: Relative path to index HTML.
 
         Returns:
-            str: Navbar HTML.
+            Navbar HTML.
         """
         template_vars = dict(navbar_links=navbar_links, index_html=index_html_relpath)
         return render_jinja_template("navbar.html", self.jinja_env, template_vars)
 
-    def create_footer(self):
-        """
-        Renders the footer from the templates directory.
+    def create_footer(self) -> str:
+        """Renders the footer from the templates directory.
 
         Returns:
-            str: Footer HTML.
+            Footer HTML.
         """
         return render_jinja_template("footer.html", self.jinja_env, dict(version=__version__))
 
-    def create_navbar_links(self, wd=None, context=None, project_index_html_relpath=None):
-        """
-        Return a string containing the navbar prebuilt html.
+    def create_navbar_links(
+        self,
+        wd: str | None = None,
+        context: list[str] | None = None,
+        project_index_html_relpath: str | None = None,
+    ) -> str:
+        """Return a string containing the navbar prebuilt html.
 
         Generates links to each page relative to the directory of interest
         (wd arg) or uses the provided context to create the paths (context arg).
 
         Args:
-            wd (path): The working directory of the current HTML page being generated,
+            wd: The working directory of the current HTML page being generated,
                 enables navbar links relative to page.
-            context (list[str]): The context the links will be used in. The sequence of
+            context: The context the links will be used in. The sequence of
                 directories to be prepended to the HTML file in the resulting navbar.
-            project_index_html_relpath (str): Relative path to project index HTML.
+            project_index_html_relpath: Relative path to project index HTML.
 
         Returns:
-            str: Navbar links as HTML-formatted string.
+            Navbar links as HTML-formatted string.
         """
         # determine paths
         if wd is None and context is None:
@@ -400,13 +405,12 @@ class HTMLReportBuilder(object):
         _LOGGER.debug(f"navbar_links.html | template_vars:\n{template_vars}")
         return render_jinja_template("navbar_links.html", self.jinja_env, template_vars)
 
-    def create_object_htmls(self, navbar, footer):
-        """
-        Generates a page for an individual object type with all of its plots from each sample.
+    def create_object_htmls(self, navbar: str, footer: str) -> None:
+        """Generates a page for an individual object type with all of its plots from each sample.
 
         Args:
-            navbar (str): HTML to be included as the navbar in the main summary page.
-            footer (str): HTML to be included as the footer.
+            navbar: HTML to be included as the navbar in the main summary page.
+            footer: HTML to be included as the footer.
         """
         file_results = self.get_nonhighlighted_results(["file"])
         image_results = self.get_nonhighlighted_results(["image"])
@@ -546,7 +550,7 @@ class HTMLReportBuilder(object):
                     )
         self._reset_pipeline_type()
 
-    def create_glossary_html(self, glossary_table, navbar, footer):
+    def create_glossary_html(self, glossary_table: str, navbar: str, footer: str) -> str:
         template_vars = dict(
             glossary_table=glossary_table,
             navbar=navbar,
@@ -556,18 +560,19 @@ class HTMLReportBuilder(object):
         _LOGGER.debug(f"glossary.html | template_vars:\n{template_vars}")
         return render_jinja_template("glossary.html", self.jinja_env, template_vars)
 
-    def create_sample_html(self, sample_stats, navbar, footer, sample_name):
-        """
-        Produce an HTML page containing all of a sample's objects and the sample summary statistics.
+    def create_sample_html(
+        self, sample_stats: dict[str, Any], navbar: str, footer: str, sample_name: str
+    ) -> str:
+        """Produce an HTML page containing all of a sample's objects and the sample summary statistics.
 
         Args:
-            sample_stats (dict): Pipeline run statistics for the current sample.
-            navbar (str): HTML to be included as the navbar in the main summary page.
-            footer (str): HTML to be included as the footer.
-            sample_name (str): The name of the current sample.
+            sample_stats: Pipeline run statistics for the current sample.
+            navbar: HTML to be included as the navbar in the main summary page.
+            footer: HTML to be included as the footer.
+            sample_name: The name of the current sample.
 
         Returns:
-            str: Path to the produced HTML page.
+            Path to the produced HTML page.
         """
         if not os.path.exists(self.pipeline_reports):
             os.makedirs(self.pipeline_reports)
@@ -693,17 +698,16 @@ class HTMLReportBuilder(object):
         )
         return html_page
 
-    def create_status_html(self, status_table, navbar, footer):
-        """
-        Generates a page listing all the samples, their run status, their log file, and the total runtime if completed.
+    def create_status_html(self, status_table: str, navbar: str, footer: str) -> str:
+        """Generates a page listing all the samples, their run status, their log file, and the total runtime if completed.
 
         Args:
-            status_table (str): Status table HTML.
-            navbar (str): HTML to be included as the navbar in the main summary page.
-            footer (str): HTML to be included as the footer.
+            status_table: Status table HTML.
+            navbar: HTML to be included as the navbar in the main summary page.
+            footer: HTML to be included as the footer.
 
         Returns:
-            str: Rendered status HTML file.
+            Rendered status HTML file.
         """
         _LOGGER.debug("Building status page...")
         template_vars = dict(
@@ -715,13 +719,12 @@ class HTMLReportBuilder(object):
         _LOGGER.debug(f"status.html | template_vars:\n{template_vars}")
         return render_jinja_template("status.html", self.jinja_env, template_vars)
 
-    def create_index_html(self, navbar, footer):
-        """
-        Generate an index.html style project home page w/ sample summary statistics.
+    def create_index_html(self, navbar: str, footer: str) -> None:
+        """Generate an index.html style project home page w/ sample summary statistics.
 
         Args:
-            navbar (str): HTML to be included as the navbar in the main summary page.
-            footer (str): HTML to be included as the footer.
+            navbar: HTML to be included as the navbar in the main summary page.
+            footer: HTML to be included as the footer.
         """
         # set default encoding when running in python2
         if sys.version[0] == "2":
@@ -879,13 +882,12 @@ class HTMLReportBuilder(object):
             render_jinja_template("index.html", self.jinja_env, template_vars),
         )
 
-    def create_gallery_html(self, navbar, footer):
-        """
-        Generate a gallery-style HTML report focused on image results.
+    def create_gallery_html(self, navbar: str, footer: str) -> None:
+        """Generate a gallery-style HTML report focused on image results.
 
         Args:
-            navbar (str): HTML to be included as the navbar.
-            footer (str): HTML to be included as the footer.
+            navbar: HTML to be included as the navbar.
+            footer: HTML to be included as the footer.
         """
         _LOGGER.info(f"Building gallery page for pipeline: {self.pipeline_name}")
 
@@ -977,9 +979,8 @@ class HTMLReportBuilder(object):
             render_jinja_template("gallery.html", self.jinja_env, template_vars),
         )
 
-    def create_project_objects(self):
-        """
-        Render available project level outputs defined in the
+    def create_project_objects(self) -> str:
+        """Render available project level outputs defined in the
         pipeline output schemas
         """
         _LOGGER.debug("Building project objects section...")
@@ -1091,15 +1092,14 @@ class HTMLReportBuilder(object):
         template_vars = dict(figures=figures, links=links)
         return render_jinja_template("project_object.html", self.jinja_env, template_vars)
 
-    def get_nonhighlighted_results(self, types):
-        """
-        Get a list of non-highlighted results in the schema.
+    def get_nonhighlighted_results(self, types: list[str]) -> list[str]:
+        """Get a list of non-highlighted results in the schema.
 
         Args:
-            types (list[str]): Types to narrow down the results.
+            types: Types to narrow down the results.
 
         Returns:
-            list[str]: Result ID that are of the requested type and are not highlighted.
+            Result ID that are of the requested type and are not highlighted.
         """
         results = []
 
@@ -1113,7 +1113,7 @@ class HTMLReportBuilder(object):
 
         return results
 
-    def _stats_to_json_str(self):
+    def _stats_to_json_str(self) -> str:
         results = {}
         if self.prj.cfg["multi_result_files"] is True:
             pipeline_types = ["sample"]
@@ -1132,7 +1132,9 @@ class HTMLReportBuilder(object):
         self._reset_pipeline_type()
         return dumps(results)
 
-    def _get_navbar_dropdown_data_objects(self, objs, wd, context):
+    def _get_navbar_dropdown_data_objects(
+        self, objs: list[str] | None, wd: str | None, context: list[str] | None
+    ) -> tuple[list[str], list[str]] | tuple[None, None]:
         if objs is None or len(objs) == 0:
             return None, None
         relpaths = []
@@ -1145,7 +1147,9 @@ class HTMLReportBuilder(object):
             relpaths.append(_make_relpath(page_name, wd, context))
         return relpaths, displayable_ids
 
-    def _get_navbar_dropdown_data_samples(self, wd, context):
+    def _get_navbar_dropdown_data_samples(
+        self, wd: str | None, context: list[str] | None
+    ) -> tuple[list[str], list[str]]:
         relpaths = []
         sample_names = []
         if self.prj.cfg["multi_result_files"] is True:
@@ -1167,31 +1171,31 @@ class HTMLReportBuilder(object):
         return relpaths, sample_names
 
 
-def render_jinja_template(name, jinja_env, args=dict()):
-    """
-    Render template in the specified jinja environment using the provided args.
+def render_jinja_template(
+    name: str, jinja_env: jinja2.Environment, args: dict[str, Any] = dict()
+) -> str:
+    """Render template in the specified jinja environment using the provided args.
 
     Args:
-        name (str): Name of the template.
-        jinja_env (jinja2.Environment): The initialized environment to use in this
+        name: Name of the template.
+        jinja_env: The initialized environment to use in this
             the looper HTML reports context.
-        args (dict): Arguments to pass to the template.
+        args: Arguments to pass to the template.
 
     Returns:
-        str: Rendered template.
+        Rendered template.
     """
     assert isinstance(args, dict), "args has to be a dict"
     template = jinja_env.get_template(name)
     return template.render(**args)
 
 
-def save_html(path, template):
-    """
-    Save rendered template as an HTML file.
+def save_html(path: str, template: str) -> None:
+    """Save rendered template as an HTML file.
 
     Args:
-        path (str): The desired location for the file to be produced.
-        template (str): The template or just string.
+        path: The desired location for the file to be produced.
+        template: The template or just string.
     """
     if not os.path.exists(os.path.dirname(path)):
         os.makedirs(os.path.dirname(path))
@@ -1202,15 +1206,14 @@ def save_html(path, template):
         _LOGGER.error("Could not write the HTML file: {}".format(path))
 
 
-def get_jinja_env(templates_dirname=None):
-    """
-    Create jinja environment with the provided path to the templates directory.
+def get_jinja_env(templates_dirname: str | None = None) -> jinja2.Environment:
+    """Create jinja environment with the provided path to the templates directory.
 
     Args:
-        templates_dirname (str): Path to the templates directory.
+        templates_dirname: Path to the templates directory.
 
     Returns:
-        jinja2.Environment: Jinja environment.
+        Jinja environment.
     """
     if templates_dirname is None:
         file_dir = os.path.dirname(os.path.realpath(__file__))
@@ -1219,18 +1222,19 @@ def get_jinja_env(templates_dirname=None):
     return jinja2.Environment(loader=jinja2.FileSystemLoader(templates_dirname))
 
 
-def _get_relpath_to_file(file_name, sample_name, location, relative_to):
-    """
-    Safely gets the relative path for the file for the specified sample.
+def _get_relpath_to_file(
+    file_name: str, sample_name: str, location: str, relative_to: str
+) -> str | None:
+    """Safely gets the relative path for the file for the specified sample.
 
     Args:
-        file_name (str): Name of the file.
-        sample_name (str): Name of the sample that the file path should be found for.
-        location (str): Where to look for the file.
-        relative_to (str): Path the result path should be relative to.
+        file_name: Name of the file.
+        sample_name: Name of the sample that the file path should be found for.
+        location: Where to look for the file.
+        relative_to: Path the result path should be relative to.
 
     Returns:
-        str: A path to the file.
+        A path to the file, or None if the file does not exist.
     """
     abs_file_path = os.path.join(location, sample_name, file_name)
     rel_file_path = os.path.relpath(abs_file_path, relative_to)
@@ -1239,27 +1243,26 @@ def _get_relpath_to_file(file_name, sample_name, location, relative_to):
     return rel_file_path
 
 
-def _make_relpath(file_name, wd, context=None):
-    """
-    Create a path relative to the context.
+def _make_relpath(file_name: str, wd: str, context: list[str] | None = None) -> str:
+    """Create a path relative to the context.
 
     This function introduces the flexibility to the navbar links creation,
     which the can be used outside of the native looper summary pages.
 
     Args:
-        file_name (str): The path to make relative.
-        wd (str): The dir the path should be relative to.
-        context (list[str]): The context the links will be used in. The sequence of
+        file_name: The path to make relative.
+        wd: The dir the path should be relative to.
+        context: The context the links will be used in. The sequence of
             directories to be prepended to the HTML file in the resulting navbar.
 
     Returns:
-        str: Relative path.
+        Relative path.
     """
     relpath = os.path.relpath(file_name, wd)
     return relpath if not context else os.path.join(os.path.join(*context), relpath)
 
 
-def _is_db_backend(prj) -> bool:
+def _is_db_backend(prj: "PipestatManager") -> bool:
     try:
         from .backends.db_backend import DBBackend
     except ImportError:  # DB extras not installed, so this cannot be a DB backend
@@ -1267,7 +1270,7 @@ def _is_db_backend(prj) -> bool:
     return isinstance(prj.backend, DBBackend)
 
 
-def load_records(prj) -> list[dict]:
+def load_records(prj: "PipestatManager") -> list[dict]:
     """Read every record for the backend's current pipeline type.
 
     The default select_records limit (1000) is not applied, so reports include all records.
@@ -1276,10 +1279,10 @@ def load_records(prj) -> list[dict]:
     returns everything.
 
     Args:
-        prj (PipestatManager): Manager whose backend is read.
+        prj: Manager whose backend is read.
 
     Returns:
-        list[dict]: Records in the same shape retrieve_one returns them.
+        Records in the same shape retrieve_one returns them.
     """
     if not _is_db_backend(prj):
         return prj.select_records(limit=None)["records"]
@@ -1294,34 +1297,33 @@ def load_records(prj) -> list[dict]:
 
 
 def fetch_pipeline_results(
-    project,
-    sample_name=None,
-    inclusion_fun=None,
-    casting_fun=None,
-    highlighted=False,
-    record=None,
-    schemas=None,
-):
-    """
-    Get the specific pipeline results for sample based on inclusion function.
+    project: "PipestatManager",
+    sample_name: str | None = None,
+    inclusion_fun: Callable[[str], bool] | None = None,
+    casting_fun: Callable[[Any], Any] | None = None,
+    highlighted: bool = False,
+    record: dict[str, Any] | None = None,
+    schemas: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Get the specific pipeline results for sample based on inclusion function.
 
     Args:
-        project (looper.Project): Project to get the results for.
-        sample_name (str): Sample ID.
-        inclusion_fun (callable): A function that determines whether the result should
+        project: Pipestat manager to get the results from.
+        sample_name: Sample ID.
+        inclusion_fun: A function that determines whether the result should
             be returned based on it's type. Example input that the function will be
             fed with is: 'image' or 'integer'.
-        casting_fun (callable): A function that will be used to cast the each of the
+        casting_fun: A function that will be used to cast the each of the
             results to a proper type before returning, e.g int, str.
-        highlighted (bool): Return the highlighted or regular results.
-        record (dict): Already-loaded record for sample_name. If None, it is retrieved.
-        schemas (dict): Result schemas to use. If None, project.result_schemas is read.
+        highlighted: Return the highlighted or regular results.
+        record: Already-loaded record for sample_name. If None, it is retrieved.
+        schemas: Result schemas to use. If None, project.result_schemas is read.
 
     Returns:
-        dict: Selected pipeline results.
+        Selected pipeline results.
     """
 
-    def pass_all_fun(x):
+    def pass_all_fun(x: Any) -> Any:
         return x
 
     inclusion_fun = inclusion_fun or pass_all_fun
@@ -1341,7 +1343,7 @@ def fetch_pipeline_results(
     return {k: v for k, v in results.items() if k not in psm.highlighted_results}
 
 
-def uniqify(seq):
+def uniqify(seq: Iterable[Any]) -> list[Any]:
     """Fast way to uniqify while preserving input order."""
     # http://stackoverflow.com/questions/480214/
     seen = set()
@@ -1349,24 +1351,28 @@ def uniqify(seq):
     return [x for x in seq if not (x in seen or seen_add(x))]
 
 
-def create_status_table(report_obj, project, pipeline_reports_dir: str, portable: bool) -> str:
-    """
-    Creates status table, the core of the status page.
+def create_status_table(
+    report_obj: HTMLReportBuilder,
+    project: "PipestatManager",
+    pipeline_reports_dir: str,
+    portable: bool,
+) -> str:
+    """Creates status table, the core of the status page.
 
     Args:
         report_obj: The HTML builder object.
-        project (PipestatManager): Project to get the results for.
-        pipeline_reports_dir (str): Path to the pipeline reports directory.
-        portable (bool): Is the report to be portable?
+        project: Project to get the results for.
+        pipeline_reports_dir: Path to the pipeline reports directory.
+        portable: Is the report to be portable?
 
     Returns:
-        str: Rendered status HTML file.
+        Rendered status HTML file.
     """
 
-    def _rgb2hex(r, g, b):
+    def _rgb2hex(r: int, g: int, b: int) -> str:
         return "#{:02x}{:02x}{:02x}".format(r, g, b)
 
-    def _warn(what, e, sn):
+    def _warn(what: str, e: Exception, sn: str) -> None:
         _LOGGER.debug(
             f"Caught exception: {e}\n"
             f"Could not determine {what} for sample: {sn}. "
@@ -1432,7 +1438,7 @@ def create_status_table(report_obj, project, pipeline_reports_dir: str, portable
                 log_link_names.append(os.path.basename(log))
                 log_paths.append(os.path.relpath(log, pipeline_reports_dir))
             except Exception as e:
-                _warn("log", e, sample)
+                _warn("log", e, sample_name)
                 log_link_names.append(NO_DATA_PLACEHOLDER)
                 log_paths.append("")
             # runtime and peak mem
@@ -1457,7 +1463,7 @@ def create_status_table(report_obj, project, pipeline_reports_dir: str, portable
                 times.append(_get_runtime(rows))
                 mems.append(_get_maxmem(rows))
             except Exception as e:
-                _warn("profile", e, sample)
+                _warn("profile", e, sample_name)
                 times.append(NO_DATA_PLACEHOLDER)
                 mems.append(NO_DATA_PLACEHOLDER)
 
@@ -1478,7 +1484,7 @@ def create_status_table(report_obj, project, pipeline_reports_dir: str, portable
     return render_jinja_template("status_table.html", get_jinja_env(), template_vars)
 
 
-def create_glossary_table(project):
+def create_glossary_table(project: "PipestatManager") -> str:
     items = []
     descs = []
 
@@ -1511,9 +1517,13 @@ def _get_runtime(rows: list[dict]) -> str:
     return str(timedelta(seconds=total)).split(".")[0]
 
 
-def get_file_for_table(prj, pipeline_name: str, appendix=None, directory=None) -> str:
-    """
-    Create a path to the file for the current project.
+def get_file_for_table(
+    prj: "PipestatManager",
+    pipeline_name: str,
+    appendix: str | None = None,
+    directory: str | None = None,
+) -> str:
+    """Create a path to the file for the current project.
 
     Takes the possibility of amendment being activated at the time.
     Format of the output path:
@@ -1521,13 +1531,13 @@ def get_file_for_table(prj, pipeline_name: str, appendix=None, directory=None) -
 
     Args:
         prj: Pipestat manager object, project object.
-        pipeline_name (str): Name of the pipeline to get the file for.
-        appendix (str): The appendix of the file to create the path for,
+        pipeline_name: Name of the pipeline to get the file for.
+        appendix: The appendix of the file to create the path for,
             like 'objs_summary.tsv' for objects summary file.
-        directory (str): Subdirectory (if desired).
+        directory: Subdirectory (if desired).
 
     Returns:
-        str: Path to the file.
+        Path to the file.
     """
     # TODO make determining the output_dir its own small function since we use the same code in HTML report building.
     results_file_path = getattr(prj.backend, "results_file_path", None)
@@ -1544,18 +1554,16 @@ def get_file_for_table(prj, pipeline_name: str, appendix=None, directory=None) -
     return fp
 
 
-def _create_stats_objs_summaries(prj, pipeline_name: str) -> list[str]:
-    """
-    Create stats spreadsheet and objects summary.
+def _create_stats_objs_summaries(prj: "PipestatManager", pipeline_name: str) -> list[str]:
+    """Create stats spreadsheet and objects summary.
 
     Args:
-        prj (pipestat.PipestatManager): Pipestat object used to create table.
-        pipeline_name (str): Name of the pipeline to tabulate results for.
+        prj: Pipestat object used to create table.
+        pipeline_name: Name of the pipeline to tabulate results for.
 
     Returns:
-        List[str]: List of paths to tsv_outfile_path, objs_yaml_path.
+        List of paths to tsv_outfile_path, objs_yaml_path.
     """
-
     _LOGGER.info("Creating objects summary")
     reported_objects = {}
     stats = []

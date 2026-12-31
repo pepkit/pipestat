@@ -81,7 +81,7 @@ def resolve_status(
         job_state_fn: Function mapping a job id to a job state, or None.
 
     Returns:
-        StatusResolution: The combined result.
+        The combined result.
     """
     if job_state_fn is None or status != "running" or job_id is None:
         return StatusResolution(record_identifier, status, job_id, None, False)
@@ -99,7 +99,7 @@ def slurm_job_state(job_id: str, timeout: float = 30) -> str:
         timeout: Seconds to wait for each command.
 
     Returns:
-        str: One of pending, running, completed, failed, cancelled, timeout,
+        One of pending, running, completed, failed, cancelled, timeout,
             out_of_memory, node_fail, 'absent' (the scheduler does not know
             the job) or 'unknown' (the scheduler could not be asked).
     """
@@ -121,7 +121,7 @@ def _run(cmd: list[str], timeout: float) -> str | None:
     """Run a scheduler command.
 
     Returns:
-        str | None: Its stdout; '' when the scheduler reports an invalid job
+        Its stdout; '' when the scheduler reports an invalid job
             id; None when the command is missing, failed or timed out.
     """
     try:
