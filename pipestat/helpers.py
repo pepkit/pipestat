@@ -1,4 +1,4 @@
-"""Assorted project utilities"""
+"""Assorted project utilities."""
 
 import errno
 import glob
@@ -28,12 +28,11 @@ def validate_type(
     Does not support objects of objects.
 
     Args:
-        value (any): Reported value.
-        schema (dict): Partial jsonschema schema to validate against, e.g. {"type": "integer"}.
-        strict_type (bool, optional): Whether the value should validate as is. Defaults to False.
-        record_identifier (str, optional): Used for clarifying error messages. Defaults to None.
+        value: Reported value.
+        schema: Partial jsonschema schema to validate against, e.g. {"type": "integer"}.
+        strict_type: Whether the value should validate as is. Defaults to False.
+        record_identifier: Used for clarifying error messages. Defaults to None.
     """
-
     try:
         jsonschema.validate(value, schema)
     except jsonschema.exceptions.ValidationError as e:
@@ -65,10 +64,10 @@ def mk_list_of_str(x: str | list[str] | None) -> list[str] | None:
     """Make sure the input is a list of strings.
 
     Args:
-        x (str | list[str] | falsy): Input to convert.
+        x: Input to convert.
 
     Returns:
-        list[str]: Converted input.
+        Converted input.
 
     Raises:
         TypeError: If the argument cannot be converted.
@@ -86,7 +85,6 @@ def make_subdirectories(path: str | None) -> None:
     Args:
         path: File path for which to create subdirectories.
     """
-
     if path:
         try:
             os.makedirs(os.path.dirname(path))
@@ -98,7 +96,7 @@ def init_generic_config() -> bool:
     """Create generic config file for DB Backend.
 
     Returns:
-        bool: True if successful.
+        True if successful.
     """
     try:
         os.makedirs("config")
@@ -144,7 +142,7 @@ def markdown_formatter(pipeline_name: str, record_identifier: str, res_id: str, 
         value: Value to format.
 
     Returns:
-        str: Markdown formatted result.
+        Markdown formatted result.
     """
     if not isinstance(value, dict):
         nl = "\n"
@@ -173,7 +171,7 @@ def default_formatter(pipeline_name: str, record_identifier: str, res_id: str, v
         value: Value to format.
 
     Returns:
-        str: Formatted result.
+        Formatted result.
     """
     # Assume default method desired
     nl = "\n"
@@ -207,10 +205,10 @@ def get_all_result_files(results_file_path: str) -> list[str]:
     """Collects any yaml result files relative to the CURRENT results_file_path.
 
     Args:
-        results_file_path (str): Path to the pipestatmanager's current result_file.
+        results_file_path: Path to the pipestatmanager's current result_file.
 
     Returns:
-        list: List of yaml result file paths.
+        List of yaml result file paths.
     """
     files = glob.glob(results_file_path + "**/*.yaml")
 
@@ -223,12 +221,11 @@ def zip_report(report_dir_name: str) -> str | None:
     Gracefully fails and informs user if compression library is not available.
 
     Args:
-        report_dir_name (str): Directory name of report directory.
+        report_dir_name: Directory name of report directory.
 
     Returns:
-        str | None: Path to the zip file if successful, None otherwise.
+        Path to the zip file if successful, None otherwise.
     """
-
     zip_file_name = f"{report_dir_name}_report_portable"
 
     try:

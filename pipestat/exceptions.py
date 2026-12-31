@@ -1,4 +1,4 @@
-"""Package exception types"""
+"""Package exception types."""
 
 from collections.abc import Iterable
 
@@ -32,7 +32,7 @@ class RecordNotFoundError(LookupError):
 
 
 class ColumnNotFoundError(LookupError):
-    """A specified attribute (column) is not in the table or schema"""
+    """A specified attribute (column) is not in the table or schema."""
 
     def __init__(self, msg):
         super(ColumnNotFoundError, self).__init__(msg)
@@ -44,7 +44,7 @@ class PipelineTypeNotSuppliedError(LookupError):
 
 
 class PipestatError(Exception):
-    """Base exception type for this package"""
+    """Base exception type for this package."""
 
 
 class NoBackendSpecifiedError(PipestatError):
@@ -64,14 +64,14 @@ class NoBackendSpecifiedError(PipestatError):
 
 
 class SchemaError(PipestatError):
-    """Schema error"""
+    """Schema error."""
 
     def __init__(self, msg):
         super(SchemaError, self).__init__(msg)
 
 
 class SchemaNotFoundError(SchemaError):
-    """Schema not found error"""
+    """Schema not found error."""
 
     def __init__(self, msg, cli=False):
         txt = f"Results schema not found. {msg}. "
@@ -103,56 +103,56 @@ class MissingConfigDataError(PipestatError):
 
 
 class PipestatStartupError(PipestatError):
-    """Data error for local data associated with file backend"""
+    """Data error for local data associated with file backend."""
 
     def __init__(self, msg):
         super(PipestatStartupError, self).__init__(msg)
 
 
 class PipestatDataError(PipestatError):
-    """Data error for local data associated with file backend"""
+    """Data error for local data associated with file backend."""
 
     def __init__(self, msg):
         super(PipestatDataError, self).__init__(msg)
 
 
 class PipestatSummarizeError(PipestatError):
-    """Error for pipestat summarize"""
+    """Error for pipestat summarize."""
 
     def __init__(self, msg):
         super(PipestatSummarizeError, self).__init__(msg)
 
 
 class InvalidTimeFormatError(PipestatError):
-    """Data error for local data associated with file backend"""
+    """Data error for local data associated with file backend."""
 
     def __init__(self, msg):
         super(InvalidTimeFormatError, self).__init__(msg)
 
 
 class PipestatDependencyError(PipestatError):
-    """Dependency error"""
+    """Dependency error."""
 
     def __init__(self, msg):
         super(PipestatDependencyError, self).__init__(msg)
 
 
 class PipestatDatabaseError(PipestatError):
-    """Database error"""
+    """Database error."""
 
     def __init__(self, msg):
         super(PipestatDatabaseError, self).__init__(msg)
 
 
 class PipestatPEPHubError(PipestatError):
-    """PEPHub backend error"""
+    """PEPHub backend error."""
 
     def __init__(self, msg):
         super(PipestatPEPHubError, self).__init__(msg)
 
 
 class InvalidTypeError(PipestatError):
-    """Type of the reported value is not supported"""
+    """Type of the reported value is not supported."""
 
     def __init__(self, type):
         super(InvalidTypeError, self).__init__(
@@ -163,7 +163,7 @@ class InvalidTypeError(PipestatError):
 
 
 class IncompatibleClassError(PipestatError):
-    """Class  of the reported value is not supported"""
+    """Class  of the reported value is not supported."""
 
     def __init__(self, cls, req_cls, type):
         super(IncompatibleClassError, self).__init__(

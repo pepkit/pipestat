@@ -1,4 +1,4 @@
-"""Construction of the CLI definition and parsing framework for the pipestat application"""
+"""Construction of the CLI definition and parsing framework for the pipestat application."""
 
 import argparse
 import os
@@ -50,8 +50,7 @@ __all__ = (
 
 
 def _env_txt(arg_name):
-    """
-    Check if env var set and produce text.
+    """Check if env var set and produce text.
 
     Args:
         arg_name (str): Argument name.
@@ -65,8 +64,7 @@ def _env_txt(arg_name):
 
 
 def build_argparser(desc):
-    """
-    Builds argument parser.
+    """Builds argument parser.
 
     Args:
         desc (str): Additional description to print in help.

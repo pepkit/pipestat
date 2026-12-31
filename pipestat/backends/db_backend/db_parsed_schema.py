@@ -1,4 +1,4 @@
-"""Abstraction of a parse of a schema definition"""
+"""Abstraction of a parse of a schema definition."""
 
 import copy
 import datetime
@@ -52,7 +52,7 @@ THUMBNAIL_COL_SPEC = (Optional[Path], Field(default=None))
 
 
 def _custom_types_column_specifications():
-    """Collection of the column specifications for the custom types"""
+    """Collection of the column specifications for the custom types."""
     return {
         "path": PATH_COL_SPEC,
         "title": TITLE_COL_SPEC,
@@ -76,9 +76,18 @@ def _safe_pop_one_mapping(
     info_name: str,
     subkeys: Optional[List[str]] = None,
 ) -> Any:
-    """
-    mapping key: the dict key where the sample, project or status values are stored, e.g. data["mappingkey"]
-    subkeys: if using JSON schema, the dict is nested further, e.g. data["properties"]["samples"]["mappingkey"]
+    """Pop a mapping from nested dictionary data.
+
+    Args:
+        mappingkey: The dict key where the sample, project or status values are stored,
+            e.g. data["mappingkey"].
+        data: Source dictionary.
+        info_name: Name for error messages.
+        subkeys: If using JSON schema, the dict is nested further,
+            e.g. data["properties"]["samples"]["mappingkey"]. Defaults to None.
+
+    Returns:
+        The extracted mapping value.
     """
     if subkeys:
         try:
@@ -97,8 +106,7 @@ def _safe_pop_one_mapping(
 
 
 class ParsedSchemaDB(ParsedSchema):
-    """
-    Store the results of parsing a pipestat schema configuration file.
+    """Store the results of parsing a pipestat schema configuration file.
 
     In particular, there are different 'levels' (concepts, really) at which schema
     elements may be defined; namely, there may be project-, sample-, or status-related
@@ -210,7 +218,7 @@ class ParsedSchemaDB(ParsedSchema):
             pipeline_type (str): Project or sample-level pipeline.
 
         Returns:
-            tuple: (model, table_name)
+            tuple: (model, table_name).
         """
         if pipeline_type == "project":
             history_table_name = self.project_table_name + "_history"
@@ -302,7 +310,7 @@ class ParsedSchemaDB(ParsedSchema):
             pipeline_type (str): Project or sample-level pipeline.
 
         Returns:
-            tuple: (model, table_name)
+            tuple: (model, table_name).
         """
         if pipeline_type not in ("project", "sample"):
             raise PipestatError(
@@ -479,10 +487,10 @@ def _recursively_replace_custom_types(s: Dict[str, Any]) -> Dict[str, Any]:
     """Replace the custom types in pipestat schema with canonical types.
 
     Args:
-        s (dict): Schema to replace types in.
+        s: Schema to replace types in.
 
     Returns:
-        dict: Schema with types replaced.
+        Schema with types replaced.
     """
     for k, v in s.items():
         missing_req_keys = [req for req in [SCHEMA_TYPE_KEY, SCHEMA_DESC_KEY] if req not in v]

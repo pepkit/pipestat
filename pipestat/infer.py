@@ -40,7 +40,7 @@ def infer_schema(
         pipeline_name: Override pipeline name in schema (auto-detected if None).
 
     Returns:
-        dict: Inferred schema dictionary.
+        Inferred schema dictionary.
 
     Raises:
         SchemaError: If strict mode and type conflicts are found.
@@ -129,7 +129,7 @@ def _infer_type(value: Any) -> str:
         value: Python value to infer type from.
 
     Returns:
-        str: Inferred type name.
+        Inferred type name.
     """
     if isinstance(value, bool):
         return "boolean"
@@ -161,7 +161,7 @@ def _type_to_schema(type_name: str, key: str = "") -> dict:
         key: Result key name (used for description placeholder).
 
     Returns:
-        dict: JSON Schema representation.
+        JSON Schema representation.
     """
     desc = f"Auto-inferred {type_name} result"
     if type_name == "image":

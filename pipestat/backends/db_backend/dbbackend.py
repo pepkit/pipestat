@@ -47,21 +47,20 @@ class DBBackend(PipestatBackend):
         different projects would overwrite each other.
 
         Args:
-            record_identifier (str): Record identifier to report for. This creates a weak bound to the record,
+            record_identifier: Record identifier to report for. This creates a weak bound to the record,
                 which can be overridden in this object method calls.
-            pipeline_name (str): Name of pipeline associated with result.
-            project_name (str): Project name for namespacing records. Required for DB backend
+            pipeline_name: Name of pipeline associated with result.
+            project_name: Project name for namespacing records. Required for DB backend
                 to prevent collisions between different projects sharing the same pipeline
                 and database. Each query filters by this value.
-            show_db_logs (bool): Defaults to False, toggles showing database logs.
-            pipeline_type (str): "sample" or "project".
-            parsed_schema (str): Results output schema. Used to construct DB columns.
-            status_schema (str): Schema containing pipeline statuses e.g. 'running'.
-            db_url (str): URL used for connection to Postgres DB.
-            status_schema_source (dict): Filepath of status schema.
-            result_formatter (staticmethod): Function for formatting result.
+            show_db_logs: Defaults to False, toggles showing database logs.
+            pipeline_type: "sample" or "project".
+            parsed_schema: Results output schema. Used to construct DB columns.
+            status_schema: Schema containing pipeline statuses e.g. 'running'.
+            db_url: URL used for connection to Postgres DB.
+            status_schema_source: Filepath of status schema.
+            result_formatter: Function for formatting result.
         """
-
         super().__init__(pipeline_type)
         _LOGGER.debug(f"Initializing DBBackend for pipeline '{pipeline_name}'")
         self.pipeline_name = pipeline_name
@@ -106,12 +105,11 @@ class DBBackend(PipestatBackend):
         """Check if the specified record exists in the table.
 
         Args:
-            record_identifier (str): Record to check for.
+            record_identifier: Record to check for.
 
         Returns:
-            bool: Whether the record exists in the table.
+            Whether the record exists in the table.
         """
-
         query_hit = self.select_records(
             filter_conditions=[
                 {
@@ -128,9 +126,8 @@ class DBBackend(PipestatBackend):
         """Count rows in a selected table.
 
         Returns:
-            int: Number of records.
+            Number of records.
         """
-
         mod = self.get_model(table_name=self.table_name)
         with self.session as s:
             stmt = sql_select(mod)
@@ -143,10 +140,10 @@ class DBBackend(PipestatBackend):
         """Get model based on table_name.
 
         Args:
-            table_name (str): pipelinename__sample or pipelinename__project.
+            table_name: pipelinename__sample or pipelinename__project.
 
         Returns:
-            mod: Model/orm associated with the table name.
+            Model/orm associated with the table name.
         """
         if self.orms is None:
             raise PipestatDatabaseError("Object relational mapper classes not defined.")
@@ -164,12 +161,11 @@ class DBBackend(PipestatBackend):
         """Get pipeline status.
 
         Args:
-            record_identifier (str): Record identifier to set the pipeline status for.
+            record_identifier: Record identifier to set the pipeline status for.
 
         Returns:
-            str: Status.
+            Status.
         """
-
         try:
             result = self.select_records(
                 columns=[STATUS],
@@ -198,14 +194,13 @@ class DBBackend(PipestatBackend):
         """Check if the specified results exist in the table.
 
         Args:
-            restrict_to (List[str]): Results identifiers to check for.
-            record_identifier (str): Record to check for.
+            restrict_to: Results identifiers to check for.
+            record_identifier: Record to check for.
 
         Returns:
-            List[str]: If no result identifier specified, return all results for the record.
+            If no result identifier specified, return all results for the record.
                 Otherwise, return results identifiers that exist.
         """
-
         rid = record_identifier
         record = self.select_records(
             filter_conditions=[
@@ -245,13 +240,12 @@ class DBBackend(PipestatBackend):
         If no result ID specified, the entire record will be removed.
 
         Args:
-            record_identifier (str): Unique identifier of the record.
-            result_identifier (str): Name of the result to be removed or None if the record should be removed.
+            record_identifier: Unique identifier of the record.
+            result_identifier: Name of the result to be removed or None if the record should be removed.
 
         Returns:
-            bool: Whether the result has been removed.
+            Whether the result has been removed.
         """
-
         # TODO removing last result identifier (apart from created, modified time should remove record)
         record_identifier = record_identifier or self.record_identifier
         rm_record = True if result_identifier is None else False
@@ -311,8 +305,8 @@ class DBBackend(PipestatBackend):
         """Remove a record, requires rm_record to be True.
 
         Args:
-            record_identifier (str): Unique identifier of the record.
-            rm_record (bool): Bool for removing record.
+            record_identifier: Unique identifier of the record.
+            rm_record: Bool for removing record.
 
         Returns:
             bool: Whether the result has been removed.
@@ -320,7 +314,6 @@ class DBBackend(PipestatBackend):
         Raises:
             RecordNotFoundError: If record not found.
         """
-
         record_identifier = record_identifier or self.record_identifier
         if rm_record:
             try:
@@ -382,15 +375,14 @@ class DBBackend(PipestatBackend):
         hierarchical mapping structure if needed.
 
         Args:
-            values (Dict[str, Any]): Dict of results identifiers and values to be reported.
-            record_identifier (str): Unique identifier of the record.
-            force_overwrite (bool): Force overwriting of results, defaults to False.
-            result_formatter (staticmethod): Function for formatting result.
+            values: Dict of results identifiers and values to be reported.
+            record_identifier: Unique identifier of the record.
+            force_overwrite: Force overwriting of results, defaults to False.
+            result_formatter: Function for formatting result.
 
         Returns:
-            Union[List[str], bool]: Return list of formatted string or bool.
+            Return list of formatted string or bool.
         """
-
         record_identifier = record_identifier or self.record_identifier
 
         result_formatter = result_formatter or self.result_formatter
@@ -483,20 +475,20 @@ class DBBackend(PipestatBackend):
         """Perform a `SELECT` on the table.
 
         Args:
-            columns (List[str]): Columns to include in the result.
-            filter_conditions (List[dict]): e.g. [{"key": ["id"], "operator": "eq", "value": 1)],
+            columns: Columns to include in the result.
+            filter_conditions: e.g. [{"key": ["id"], "operator": "eq", "value": 1)],
                 operator list:
                 - eq for ==
                 - lt for <
                 - ge for >=
                 - in for in_
                 - like for like
-            limit (int): Maximum number of results to retrieve per page.
-            cursor (int): Cursor position to begin retrieving records.
-            bool_operator (str): Perform filtering with AND or OR Logic.
+            limit: Maximum number of results to retrieve per page.
+            cursor: Cursor position to begin retrieving records.
+            bool_operator: Perform filtering with AND or OR Logic.
 
         Returns:
-            dict: Records dict with structure:
+            Records dict with structure:
                 {
                     "total_size": int,
                     "page_size": int,
@@ -504,7 +496,6 @@ class DBBackend(PipestatBackend):
                     "records": List[Dict[{key, Any}]],
                 }
         """
-
         ORM = self.get_model(table_name=self.table_name)
 
         with self.session as s:
@@ -588,16 +579,15 @@ class DBBackend(PipestatBackend):
         """Retrieve history from the database.
 
         Args:
-            record_identifier (str): Single record_identifier.
-            result_identifier (Union[str, List[str]]): Single or list of result identifiers.
+            record_identifier: Single record_identifier.
+            result_identifier: Single or list of result identifiers.
 
         Returns:
-            dict: Records dict with structure:
+            Records dict with structure:
                 {
                     "history": List[Dict[{key, Any}]],
                 }
         """
-
         record_identifier = record_identifier or self.record_identifier
 
         ORMClass = self.get_model(table_name=self.table_name)
@@ -687,10 +677,10 @@ class DBBackend(PipestatBackend):
         """Perform a `SELECT DISTINCT` on given table and column.
 
         Args:
-            columns (Union[str, List[str]]): Columns to include in the result.
+            columns: Columns to include in the result.
 
         Returns:
-            List[Tuple]: Returns distinct values.
+            Returns distinct values.
         """
         if isinstance(columns, str):
             columns = [columns]
@@ -709,7 +699,7 @@ class DBBackend(PipestatBackend):
         """List all distinct project names in the database table.
 
         Returns:
-            list[str]: Sorted list of project names found in the table.
+            Sorted list of project names found in the table.
         """
         ORM = self.get_model(table_name=self.table_name)
         with self.session as s:
@@ -730,12 +720,11 @@ class DBBackend(PipestatBackend):
         this package.
 
         Args:
-            status_identifier (str): Status to set, one of statuses defined in the status schema.
-            record_identifier (str): Record identifier to set the pipeline status for.
-            job_id (str, optional): Id of the job that set the status. Stored in the
+            status_identifier: Status to set, one of statuses defined in the status schema.
+            record_identifier: Record identifier to set the pipeline status for.
+            job_id: Id of the job that set the status. Stored in the
                 '<table>_status_job' side table; the results table is unchanged.
         """
-
         record_identifier = record_identifier or self.record_identifier
         known_status_identifiers = self.status_schema.keys()
         if status_identifier not in known_status_identifiers:
@@ -777,10 +766,10 @@ class DBBackend(PipestatBackend):
         may have changed the status since.
 
         Args:
-            record_identifier (str): Record identifier.
+            record_identifier: Record identifier.
 
         Returns:
-            str | None: The stored job id, or None.
+            The stored job id, or None.
         """
         with self.session as s:
             status_job = s.exec(self._status_job_stmt(record_identifier)).first()
@@ -800,10 +789,10 @@ class DBBackend(PipestatBackend):
         """Create ORMs.
 
         Args:
-            pipeline_type (str): Project or sample-level pipeline.
+            pipeline_type: Project or sample-level pipeline.
 
         Returns:
-            dict: {table_name: model}
+            Mapping of the table name to its model.
         """
         _LOGGER.debug(f"Creating models for '{self.pipeline_name}' table in '{PKG_NAME}' database")
         model = self.parsed_schema.build_model(pipeline_type=pipeline_type)
@@ -820,10 +809,10 @@ class DBBackend(PipestatBackend):
         """Creates the additional ORMs for auditing result modifications.
 
         Args:
-            pipeline_type (str): Project or sample-level pipeline.
+            pipeline_type: Project or sample-level pipeline.
 
         Returns:
-            dict: {table_name: model}
+            Mapping of the table name to its model.
         """
         model, table_name = self.parsed_schema.build_history_model(pipeline_type=pipeline_type)
         if model:

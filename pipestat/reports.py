@@ -1,4 +1,4 @@
-"""Generate HTML reports"""
+"""Generate HTML reports."""
 
 import csv
 import glob
@@ -36,18 +36,16 @@ RECORD_PAGE_SIZE = 500
 
 
 class HTMLReportBuilder(object):
-    """Generate HTML summary report for project/samples"""
+    """Generate HTML summary report for project/samples."""
 
     def __init__(self, prj, portable=False, mode="table"):
-        """
-        The Project defines the instance.
+        """The Project defines the instance.
 
         Args:
             prj (PipestatManager): Project with which to work/operate on.
             portable (bool): Moves figures and report files to directory for easy sharing.
             mode (str): Report mode - "table" (default) or "gallery" for image-centric view.
         """
-
         self.prj = prj
         self.jinja_env = get_jinja_env()
 
@@ -73,8 +71,7 @@ class HTMLReportBuilder(object):
         _LOGGER.debug(f"Reports dir: {self.reports_dir}")
 
     def __call__(self, pipeline_name, project_index_html=None, amendment=None, looper_samples=None):
-        """
-        Generate HTML report.
+        """Generate HTML report.
 
         Args:
             pipeline_name (str): ID of the pipeline to generate the report for.
@@ -158,24 +155,21 @@ class HTMLReportBuilder(object):
         )
 
     def _reset_pipeline_type(self):
-        """
-        The report logic will set the pipeline type when multi results is used. It must be reset or it causes issues.
-        """
+        """The report logic will set the pipeline type when multi results is used. It must be reset or it causes issues."""
         self.prj.backend.pipeline_type = self.prj.pipeline_type
 
     def _create_copy_for_porting(self, parent_path: str, record_identifier: str) -> str:
-        """
-        Helper function that assists with copying images (pdfs).
+        """Helper function that assists with copying images (pdfs).
 
         Original images stay in their original location.
         This does NOT move the original data.
 
         Args:
-            parent_path (str): Path of existing file.
-            record_identifier (str): Record identifier.
+            parent_path: Path of existing file.
+            record_identifier: Record identifier.
 
         Returns:
-            str: New path if successful else returns parent path.
+            New path if successful else returns parent path.
         """
         destination_dir = os.path.join(self.pipeline_reports, "resources")
         full_name = os.path.basename(parent_path)
@@ -194,8 +188,7 @@ class HTMLReportBuilder(object):
         return destination_file
 
     def create_object_parent_html(self, navbar, footer):
-        """
-        Generates a page listing all the project objects with links to individual object pages.
+        """Generates a page listing all the project objects with links to individual object pages.
 
         Args:
             navbar (str): HTML to be included as the navbar in the main summary page.
@@ -228,8 +221,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("navbar_list_parent.html", self.jinja_env, template_vars)
 
     def create_sample_parent_html(self, navbar, footer):
-        """
-        Generates a page listing all the project samples with links to individual sample pages.
+        """Generates a page listing all the project samples with links to individual sample pages.
 
         Args:
             navbar (str): HTML to be included as the navbar in the main summary page.
@@ -277,8 +269,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("navbar_list_parent.html", self.jinja_env, template_vars)
 
     def create_navbar(self, navbar_links, index_html_relpath):
-        """
-        Creates the navbar using the provided links.
+        """Creates the navbar using the provided links.
 
         Args:
             navbar_links (str): HTML list of links to be inserted into a navbar.
@@ -291,8 +282,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("navbar.html", self.jinja_env, template_vars)
 
     def create_footer(self):
-        """
-        Renders the footer from the templates directory.
+        """Renders the footer from the templates directory.
 
         Returns:
             str: Footer HTML.
@@ -300,8 +290,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("footer.html", self.jinja_env, dict(version=__version__))
 
     def create_navbar_links(self, wd=None, context=None, project_index_html_relpath=None):
-        """
-        Return a string containing the navbar prebuilt html.
+        """Return a string containing the navbar prebuilt html.
 
         Generates links to each page relative to the directory of interest
         (wd arg) or uses the provided context to create the paths (context arg).
@@ -401,8 +390,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("navbar_links.html", self.jinja_env, template_vars)
 
     def create_object_htmls(self, navbar, footer):
-        """
-        Generates a page for an individual object type with all of its plots from each sample.
+        """Generates a page for an individual object type with all of its plots from each sample.
 
         Args:
             navbar (str): HTML to be included as the navbar in the main summary page.
@@ -557,8 +545,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("glossary.html", self.jinja_env, template_vars)
 
     def create_sample_html(self, sample_stats, navbar, footer, sample_name):
-        """
-        Produce an HTML page containing all of a sample's objects and the sample summary statistics.
+        """Produce an HTML page containing all of a sample's objects and the sample summary statistics.
 
         Args:
             sample_stats (dict): Pipeline run statistics for the current sample.
@@ -694,8 +681,7 @@ class HTMLReportBuilder(object):
         return html_page
 
     def create_status_html(self, status_table, navbar, footer):
-        """
-        Generates a page listing all the samples, their run status, their log file, and the total runtime if completed.
+        """Generates a page listing all the samples, their run status, their log file, and the total runtime if completed.
 
         Args:
             status_table (str): Status table HTML.
@@ -716,8 +702,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("status.html", self.jinja_env, template_vars)
 
     def create_index_html(self, navbar, footer):
-        """
-        Generate an index.html style project home page w/ sample summary statistics.
+        """Generate an index.html style project home page w/ sample summary statistics.
 
         Args:
             navbar (str): HTML to be included as the navbar in the main summary page.
@@ -880,8 +865,7 @@ class HTMLReportBuilder(object):
         )
 
     def create_gallery_html(self, navbar, footer):
-        """
-        Generate a gallery-style HTML report focused on image results.
+        """Generate a gallery-style HTML report focused on image results.
 
         Args:
             navbar (str): HTML to be included as the navbar.
@@ -978,8 +962,7 @@ class HTMLReportBuilder(object):
         )
 
     def create_project_objects(self):
-        """
-        Render available project level outputs defined in the
+        """Render available project level outputs defined in the
         pipeline output schemas
         """
         _LOGGER.debug("Building project objects section...")
@@ -1092,8 +1075,7 @@ class HTMLReportBuilder(object):
         return render_jinja_template("project_object.html", self.jinja_env, template_vars)
 
     def get_nonhighlighted_results(self, types):
-        """
-        Get a list of non-highlighted results in the schema.
+        """Get a list of non-highlighted results in the schema.
 
         Args:
             types (list[str]): Types to narrow down the results.
@@ -1168,8 +1150,7 @@ class HTMLReportBuilder(object):
 
 
 def render_jinja_template(name, jinja_env, args=dict()):
-    """
-    Render template in the specified jinja environment using the provided args.
+    """Render template in the specified jinja environment using the provided args.
 
     Args:
         name (str): Name of the template.
@@ -1186,8 +1167,7 @@ def render_jinja_template(name, jinja_env, args=dict()):
 
 
 def save_html(path, template):
-    """
-    Save rendered template as an HTML file.
+    """Save rendered template as an HTML file.
 
     Args:
         path (str): The desired location for the file to be produced.
@@ -1203,8 +1183,7 @@ def save_html(path, template):
 
 
 def get_jinja_env(templates_dirname=None):
-    """
-    Create jinja environment with the provided path to the templates directory.
+    """Create jinja environment with the provided path to the templates directory.
 
     Args:
         templates_dirname (str): Path to the templates directory.
@@ -1220,8 +1199,7 @@ def get_jinja_env(templates_dirname=None):
 
 
 def _get_relpath_to_file(file_name, sample_name, location, relative_to):
-    """
-    Safely gets the relative path for the file for the specified sample.
+    """Safely gets the relative path for the file for the specified sample.
 
     Args:
         file_name (str): Name of the file.
@@ -1240,8 +1218,7 @@ def _get_relpath_to_file(file_name, sample_name, location, relative_to):
 
 
 def _make_relpath(file_name, wd, context=None):
-    """
-    Create a path relative to the context.
+    """Create a path relative to the context.
 
     This function introduces the flexibility to the navbar links creation,
     which the can be used outside of the native looper summary pages.
@@ -1279,7 +1256,7 @@ def load_records(prj) -> list[dict]:
         prj (PipestatManager): Manager whose backend is read.
 
     Returns:
-        list[dict]: Records in the same shape retrieve_one returns them.
+        Records in the same shape retrieve_one returns them.
     """
     if not _is_db_backend(prj):
         return prj.select_records(limit=None)["records"]
@@ -1302,8 +1279,7 @@ def fetch_pipeline_results(
     record=None,
     schemas=None,
 ):
-    """
-    Get the specific pipeline results for sample based on inclusion function.
+    """Get the specific pipeline results for sample based on inclusion function.
 
     Args:
         project (looper.Project): Project to get the results for.
@@ -1350,17 +1326,16 @@ def uniqify(seq):
 
 
 def create_status_table(report_obj, project, pipeline_reports_dir: str, portable: bool) -> str:
-    """
-    Creates status table, the core of the status page.
+    """Creates status table, the core of the status page.
 
     Args:
         report_obj: The HTML builder object.
         project (PipestatManager): Project to get the results for.
-        pipeline_reports_dir (str): Path to the pipeline reports directory.
-        portable (bool): Is the report to be portable?
+        pipeline_reports_dir: Path to the pipeline reports directory.
+        portable: Is the report to be portable?
 
     Returns:
-        str: Rendered status HTML file.
+        Rendered status HTML file.
     """
 
     def _rgb2hex(r, g, b):
@@ -1512,8 +1487,7 @@ def _get_runtime(rows: list[dict]) -> str:
 
 
 def get_file_for_table(prj, pipeline_name: str, appendix=None, directory=None) -> str:
-    """
-    Create a path to the file for the current project.
+    """Create a path to the file for the current project.
 
     Takes the possibility of amendment being activated at the time.
     Format of the output path:
@@ -1521,13 +1495,13 @@ def get_file_for_table(prj, pipeline_name: str, appendix=None, directory=None) -
 
     Args:
         prj: Pipestat manager object, project object.
-        pipeline_name (str): Name of the pipeline to get the file for.
+        pipeline_name: Name of the pipeline to get the file for.
         appendix (str): The appendix of the file to create the path for,
             like 'objs_summary.tsv' for objects summary file.
         directory (str): Subdirectory (if desired).
 
     Returns:
-        str: Path to the file.
+        Path to the file.
     """
     # TODO make determining the output_dir its own small function since we use the same code in HTML report building.
     results_file_path = getattr(prj.backend, "results_file_path", None)
@@ -1545,17 +1519,15 @@ def get_file_for_table(prj, pipeline_name: str, appendix=None, directory=None) -
 
 
 def _create_stats_objs_summaries(prj, pipeline_name: str) -> list[str]:
-    """
-    Create stats spreadsheet and objects summary.
+    """Create stats spreadsheet and objects summary.
 
     Args:
         prj (pipestat.PipestatManager): Pipestat object used to create table.
-        pipeline_name (str): Name of the pipeline to tabulate results for.
+        pipeline_name: Name of the pipeline to tabulate results for.
 
     Returns:
-        List[str]: List of paths to tsv_outfile_path, objs_yaml_path.
+        List of paths to tsv_outfile_path, objs_yaml_path.
     """
-
     _LOGGER.info("Creating objects summary")
     reported_objects = {}
     stats = []

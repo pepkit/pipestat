@@ -23,13 +23,12 @@ class PipestatBackend(ABC):
         """Assert provided list of results is defined in the schema.
 
         Args:
-            results (List[str]): List of results to check for existence in the schema.
-            pipeline_type (str): "sample" or "project".
+            results: List of results to check for existence in the schema.
+            pipeline_type: "sample" or "project".
 
         Raises:
             SchemaError: If any of the results is not defined in the schema.
         """
-
         if pipeline_type == "sample":
             known_results = self.parsed_schema.sample_level_data.keys()
             other_level = "project"
@@ -64,11 +63,11 @@ class PipestatBackend(ABC):
         """Check if the result has been reported.
 
         Args:
-            result_identifier (str): Name of the result to check.
-            record_identifier (str, optional): Unique identifier of the record. Defaults to None.
+            result_identifier: Name of the result to check.
+            record_identifier: Unique identifier of the record. Defaults to None.
 
         Returns:
-            bool: Whether the specified result has been reported for the indicated record in current namespace.
+            Whether the specified result has been reported for the indicated record in current namespace.
         """
         record_identifier = record_identifier or self.record_identifier
 
@@ -97,10 +96,10 @@ class PipestatBackend(ABC):
         """This function creates a link structure such that results are organized by type.
 
         Args:
-            link_dir (str): Path to desired symlink output directory (does not have to be absolute).
+            link_dir: Path to desired symlink output directory (does not have to be absolute).
 
         Returns:
-            str: Absolute path to symlink directory.
+            Absolute path to symlink directory.
         """
 
         def get_all_paths(
@@ -113,9 +112,8 @@ class PipestatBackend(ABC):
                 result_identifier_value: Result identifier value to extract paths from.
 
             Returns:
-                list: List of (key, path) tuples.
+                List of (key, path) tuples.
             """
-
             key_value_pairs = []
 
             for k, v in result_identifier_value.items():
@@ -164,11 +162,11 @@ class PipestatBackend(ABC):
         """Clear status flags (not implemented in abstract backend).
 
         Args:
-            record_identifier (str, optional): Record identifier. Defaults to None.
-            flag_names (List[str], optional): Names of flags to clear. Defaults to None.
+            record_identifier: Record identifier. Defaults to None.
+            flag_names: Names of flags to clear. Defaults to None.
 
         Returns:
-            List[Union[str, None]]: Collection of cleared flag names.
+            Collection of cleared flag names.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -181,9 +179,9 @@ class PipestatBackend(ABC):
         """Set pipeline status (not implemented in abstract backend).
 
         Args:
-            status_identifier (str): Status identifier to set.
-            record_identifier (str, optional): Record identifier. Defaults to None.
-            job_id (str, optional): Id of the job that set the status. Defaults to None.
+            status_identifier: Status identifier to set.
+            record_identifier: Record identifier. Defaults to None.
+            job_id: Id of the job that set the status. Defaults to None.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -191,10 +189,10 @@ class PipestatBackend(ABC):
         """Get the job id stored with the current status; None if the backend stores none.
 
         Args:
-            record_identifier (str): Record identifier.
+            record_identifier: Record identifier.
 
         Returns:
-            str | None: The stored job id, or None.
+            The stored job id, or None.
         """
         return None
 
@@ -202,7 +200,7 @@ class PipestatBackend(ABC):
         """List results (not implemented in abstract backend).
 
         Returns:
-            List[str]: List of result identifiers.
+            List of result identifiers.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -217,14 +215,14 @@ class PipestatBackend(ABC):
         """Report results (not implemented in abstract backend).
 
         Args:
-            values (Dict[str, Any]): Dictionary of result-value pairs.
-            record_identifier (str): Record identifier.
-            force_overwrite (bool, optional): Whether to overwrite existing results. Defaults to False.
-            result_formatter (staticmethod, optional): Function for formatting results. Defaults to None.
-            history_enabled (bool, optional): Should history be enabled. Defaults to True.
+            values: Dictionary of result-value pairs.
+            record_identifier: Record identifier.
+            force_overwrite: Whether to overwrite existing results. Defaults to False.
+            result_formatter: Function for formatting results. Defaults to None.
+            history_enabled: Should history be enabled. Defaults to True.
 
         Returns:
-            str: Formatted report string.
+            Formatted report string.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -235,10 +233,10 @@ class PipestatBackend(ABC):
         """Retrieve distinct values (not implemented in abstract backend).
 
         Args:
-            columns (List[str], optional): Columns to retrieve distinct values for. Defaults to None.
+            columns: Columns to retrieve distinct values for. Defaults to None.
 
         Returns:
-            List[Any]: List of distinct values.
+            List of distinct values.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -250,11 +248,11 @@ class PipestatBackend(ABC):
         """Remove results (not implemented in abstract backend).
 
         Args:
-            record_identifier (str, optional): Record identifier. Defaults to None.
-            result_identifier (str, optional): Result identifier. Defaults to None.
+            record_identifier: Record identifier. Defaults to None.
+            result_identifier: Result identifier. Defaults to None.
 
         Returns:
-            bool: Whether removal was successful.
+            Whether removal was successful.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -266,11 +264,11 @@ class PipestatBackend(ABC):
         """Remove record (not implemented in abstract backend).
 
         Args:
-            record_identifier (str, optional): Record identifier. Defaults to None.
-            rm_record (bool, optional): Whether to remove record. Defaults to False.
+            record_identifier: Record identifier. Defaults to None.
+            rm_record: Whether to remove record. Defaults to False.
 
         Returns:
-            bool: Whether removal was successful.
+            Whether removal was successful.
         """
         _LOGGER.warning("Not implemented yet for this backend")
 
@@ -286,14 +284,14 @@ def select_records(
     """Select records (not implemented in abstract backend).
 
     Args:
-        columns (List[str], optional): Columns to select. Defaults to None.
-        filter_conditions (List[Dict[str, Any]], optional): Filter conditions. Defaults to None.
-        limit (int, optional): Maximum number of records to return. Defaults to 1000.
-        cursor (int, optional): Cursor for pagination. Defaults to None.
-        bool_operator (str, optional): Boolean operator for filters. Defaults to "AND".
+        columns: Columns to select. Defaults to None.
+        filter_conditions: Filter conditions. Defaults to None.
+        limit: Maximum number of records to return. Defaults to 1000.
+        cursor: Cursor for pagination. Defaults to None.
+        bool_operator: Boolean operator for filters. Defaults to "AND".
 
     Returns:
-        Dict[str, Any]: Dictionary containing selected records.
+        Dictionary containing selected records.
     """
     _LOGGER.warning("Not implemented yet for this backend")
 
@@ -308,6 +306,6 @@ def select_distinct(
         columns: Columns to select distinct values from.
 
     Returns:
-        List[Tuple]: List of tuples containing distinct values.
+        List of tuples containing distinct values.
     """
     _LOGGER.warning("Not implemented yet for this backend")

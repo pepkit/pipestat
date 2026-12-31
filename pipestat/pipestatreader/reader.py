@@ -26,8 +26,7 @@ class FilterQuery(BaseModel):
 
 @app.get("/")
 async def home():
-    """
-    Display the home page.
+    """Display the home page.
 
     Returns:
         dict: Home page message.
@@ -37,11 +36,10 @@ async def home():
 
 @app.get("/data/{record_identifier}")
 async def retrieve_results_one_record(record_identifier: str):
-    """
-    Get all the results for one record.
+    """Get all the results for one record.
 
     Args:
-        record_identifier (str): Record identifier.
+        record_identifier: Record identifier.
 
     Returns:
         dict: Result data for the record.
@@ -55,8 +53,7 @@ async def retrieve_results_one_record(record_identifier: str):
 
 @app.get("/data/")
 async def retrieve_all_records():
-    """
-    Get all reported records.
+    """Get all reported records.
 
     Returns:
         dict: All reported records.
@@ -70,12 +67,11 @@ async def retrieve_all_records():
 
 @app.get("/data/{record_identifier}/{result_identifier}")
 async def retrieve_results(record_identifier: str, result_identifier: str):
-    """
-    Get specific result given a record identifier and a result identifier.
+    """Get specific result given a record identifier and a result identifier.
 
     Args:
-        record_identifier (str): Record identifier.
-        result_identifier (str): Result identifier.
+        record_identifier: Record identifier.
+        result_identifier: Result identifier.
 
     Returns:
         dict: Specific result data.
@@ -92,16 +88,14 @@ async def retrieve_results(record_identifier: str, result_identifier: str):
 
 @app.get("/output_schema/")
 async def retrieve_output_schema(pipeline_type: Optional[str] = None):
-    """
-    Get the output_schema used by the PipestatManager.
+    """Get the output_schema used by the PipestatManager.
 
     Args:
-        pipeline_type (str): Pipeline type ('sample' or 'project').
+        pipeline_type: Pipeline type ('sample' or 'project').
 
     Returns:
         dict: Output schema.
     """
-
     if pipeline_type == "sample":
         return {"output schema": psm.schema._sample_level_data}
     if pipeline_type == "project":
@@ -114,8 +108,7 @@ async def retrieve_output_schema(pipeline_type: Optional[str] = None):
 
 @app.get("/all_table_contents/")
 async def retrieve_table_contents():
-    """
-    Get all table contents.
+    """Get all table contents.
 
     Returns:
         dict: All table contents.
@@ -127,11 +120,10 @@ async def retrieve_table_contents():
 
 @app.get("/{file_type}/")
 async def retrieve_filetype(file_type: str):
-    """
-    Get all records by filetype.
+    """Get all records by filetype.
 
     Args:
-        file_type (str): File type to filter by.
+        file_type: File type to filter by.
 
     Returns:
         dict: Records filtered by file type.
@@ -150,8 +142,7 @@ async def retrieve_filetype(file_type: str):
 
 @app.post("/filtered_table_contents/")
 async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] = None):
-    """
-    Get column contents for specific column names and/or filter conditions.
+    """Get column contents for specific column names and/or filter conditions.
 
     Example query:
     {
@@ -162,7 +153,7 @@ async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] =
     }
 
     Args:
-        query_filter (FilterQuery): Optional filter query with column names and filter conditions.
+        query_filter: Optional filter query with column names and filter conditions.
 
     Returns:
         dict: Filtered table contents.
@@ -179,8 +170,7 @@ async def retrieve_filtered_table_contents(query_filter: Optional[FilterQuery] =
 
 
 def create_global_pipestatmanager(pipestatcfg):
-    """
-    Build a global pipestatmanager to be used by the endpoints.
+    """Build a global pipestatmanager to be used by the endpoints.
 
     Args:
         pipestatcfg (str): Path to pipestat config file.
@@ -202,15 +192,14 @@ def main(
     host: Optional[str] = None,
     port: Optional[int] = None,
 ):
-    """
-    Passes relevant info to create a global pipestat manager and then utilizes uvicorn to run at the host address and port.
+    """Passes relevant info to create a global pipestat manager and then utilizes uvicorn to run at the host address and port.
 
     These parameters are passed during `pipestat serve` cli usage.
 
     Args:
-        configfile (str): A path to a pipestat configfile.
-        host (str): Host address for uvicorn server.
-        port (int): Port number for uvicorn server.
+        configfile: A path to a pipestat configfile.
+        host: Host address for uvicorn server.
+        port: Port number for uvicorn server.
     """
     pipestatcfg = configfile or os.environ.get("PIPESTAT_CONFIG")
     if pipestatcfg is None:

@@ -47,19 +47,18 @@ def selection_filter(
     Args:
         ORM (sqlalchemy.orm.DeclarativeMeta): Sqlalchemy ORM object.
         statement (sqlalchemy.orm.Query): Sqlalchemy select statement (e.g. select([ORM]).
-        filter_conditions (list): List of filter conditions with structure:
+        filter_conditions: List of filter conditions with structure:
             [{key: key, operator: operator, value: value}]
             Supported operators:
             - eq for ==
             - lt for <
             - ge for >=
             - in for in_
-        bool_operator (str): Boolean operator for combining filter conditions.
+        bool_operator: Boolean operator for combining filter conditions.
 
     Returns:
-        Any: Query statement.
+        Query statement.
     """
-
     if bool_operator.lower() == "or":
         sqlmodel_operator = or_
     elif bool_operator.lower() == "and":
@@ -139,10 +138,10 @@ def define_sqlalchemy_type(value: Any) -> Any:
     """Determine the type of the column (record) and return the corresponding sqlalchemy type.
 
     Args:
-        value (Any): Value of the column.
+        value: Value of the column.
 
     Returns:
-        Any: Sqlalchemy type.
+        Sqlalchemy type.
     """
     if isinstance(value, (list, tuple)):
         value = value[0]

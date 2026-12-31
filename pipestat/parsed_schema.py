@@ -1,4 +1,4 @@
-"""Abstraction of a parse of a schema definition"""
+"""Abstraction of a parse of a schema definition."""
 
 import copy
 import logging
@@ -49,15 +49,15 @@ def _safe_pop_one_mapping(
     """Pop a mapping from nested dictionary data.
 
     Args:
-        mappingkey (str): The dict key where the sample, project or status values are stored,
+        mappingkey: The dict key where the sample, project or status values are stored,
             e.g. data["mappingkey"].
-        data (Dict[str, Any]): Source dictionary.
-        info_name (str): Name for error messages.
-        subkeys (List[str], optional): If using JSON schema, the dict is nested further,
+        data: Source dictionary.
+        info_name: Name for error messages.
+        subkeys: If using JSON schema, the dict is nested further,
             e.g. data["properties"]["samples"]["mappingkey"]. Defaults to None.
 
     Returns:
-        Any: The extracted mapping value.
+        The extracted mapping value.
     """
     if subkeys:
         try:
@@ -305,10 +305,10 @@ class ParsedSchema(object):
         """Return additionalProperties setting for specified level.
 
         Args:
-            level: "sample" or "project"
+            level: "sample" or "project".
 
         Returns:
-            bool: Whether additional properties are allowed for that level.
+            Whether additional properties are allowed for that level.
         """
         if level == "project":
             return self._project_additional_properties
@@ -338,7 +338,7 @@ class ParsedSchema(object):
         """Create simple dictionary representation of this instance.
 
         Returns:
-            Dict[str, Any]: Dictionary representation of the parsed schema.
+            Dictionary representation of the parsed schema.
         """
         data = {SCHEMA_PIPELINE_NAME_KEY: self.pipeline_name}
         for key, values in [
@@ -358,10 +358,10 @@ def _recursively_replace_custom_types(s: dict[str, Any]) -> dict[str, Any]:
     """Replace the custom types in pipestat schema with canonical types.
 
     Args:
-        s (dict): Schema to replace types in.
+        s: Schema to replace types in.
 
     Returns:
-        dict: Schema with types replaced.
+        Schema with types replaced.
     """
     for k, v in s.items():
         missing_req_keys = [req for req in [SCHEMA_TYPE_KEY, SCHEMA_DESC_KEY] if req not in v]
@@ -397,13 +397,12 @@ def replace_JSON_refs(
     target_schema = copy.deepcopy(source_schema).
 
     Args:
-        target_schema (dict): Schema to replace types in.
-        source_schema (dict): Source schema containing $defs.
+        target_schema: Schema to replace types in.
+        source_schema: Source schema containing $defs.
 
     Returns:
-        dict: Schema with $refs replaced.
+        Schema with $refs replaced.
     """
-
     for k, v in list(target_schema.items()):
         if isinstance(v, dict):
             replace_JSON_refs(target_schema[k], source_schema)

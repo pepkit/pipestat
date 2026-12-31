@@ -61,10 +61,10 @@ def require_backend(func: Callable) -> Callable:
     """Decorator to ensure a backend exists for functions that require one.
 
     Args:
-        func (function): Function that requires a backend.
+        func: Function that requires a backend.
 
     Returns:
-        function: Decorated function that checks for backend existence.
+        Decorated function that checks for backend existence.
 
     Raises:
         NoBackendSpecifiedError: If no backend is configured.
@@ -333,28 +333,27 @@ class PipestatManager:
             )
 
         Args:
-            schema_path (str, optional): Path to the output schema that formalizes the results structure.
-            results_file_path (str, optional): YAML file to report into, if file is used as the object back-end.
-            record_identifier (str, optional): Record identifier to report for. This creates
+            schema_path: Path to the output schema that formalizes the results structure.
+            results_file_path: YAML file to report into, if file is used as the object back-end.
+            record_identifier: Record identifier to report for. This creates
                 a weak bound to the record, which can be overridden in object method calls.
-            config_file (str, optional): Path to the configuration file.
-            pipeline_name (str, optional): Name of the current pipeline.
-            pipeline_type (str, optional): "sample" or "project".
-            project_name (str, optional): Name of the project. Required for database backends
+            config_file: Path to the configuration file.
+            pipeline_name: Name of the current pipeline.
+            pipeline_type: "sample" or "project".
+            project_name: Name of the project. Required for database backends
                 to prevent record collisions between projects sharing the same pipeline.
                 For file backends, the file path provides natural project separation, so
                 this parameter is optional and used only for metadata/display.
                 Can also be set via config file or PIPESTAT_PROJECT_NAME env var.
-            flag_file_dir (str, optional): Path to directory containing flag files.
-            pephub_path (str, optional): Path to PEPHub registry.
-            multi_pipelines (bool, optional): Allows for running multiple pipelines for one file backend. Defaults to False.
-            validate_results (bool | None, optional): Whether to validate results against schema.
+            flag_file_dir: Path to directory containing flag files.
+            pephub_path: Path to PEPHub registry.
+            multi_pipelines: Allows for running multiple pipelines for one file backend. Defaults to False.
+            validate_results: Whether to validate results against schema.
                 If None (default), auto-detects: True when schema_path is provided, False otherwise.
-            additional_properties (bool | None, optional): Override for allowing results not in schema.
+            additional_properties: Override for allowing results not in schema.
                 If None (default), uses schema's additionalProperties setting (defaults to True per JSON Schema).
                 If True/False, overrides the schema setting.
         """
-
         if record_identifier is not None and not record_identifier:
             raise ValueError("record_identifier cannot be empty")
 
@@ -642,10 +641,10 @@ class PipestatManager:
         """Replace {record_identifier} in results_file_path if it exists.
 
         Args:
-            results_file_path (str): YAML file to report into, if file is used as the object back-end.
+            results_file_path: YAML file to report into, if file is used as the object back-end.
 
         Returns:
-            str: Resolved file path with record_identifier substituted if applicable.
+            Resolved file path with record_identifier substituted if applicable.
         """
         # Save for later when assessing if there may be multiple result files
         if results_file_path:
@@ -677,11 +676,10 @@ class PipestatManager:
         """Initializes the file backend.
 
         Args:
-            record_identifier (str, optional): The record identifier.
-            results_file_path (str, optional): The path to the results file used for the backend.
-            flag_file_dir (str, optional): The path to the flag file directory.
+            record_identifier: The record identifier.
+            results_file_path: The path to the results file used for the backend.
+            flag_file_dir: The path to the flag file directory.
         """
-
         # Check if there will be multiple results_file_paths
         _LOGGER.debug(f"Determined file as backend: {results_file_path}")
 
@@ -722,8 +720,8 @@ class PipestatManager:
         """Initializes the pephub backend.
 
         Args:
-            record_identifier (str, optional): The record identifier.
-            pephub_path (str, optional): The path to the pephub registry.
+            record_identifier: The record identifier.
+            pephub_path: The path to the pephub registry.
         """
         from pipestat.backends.pephub_backend import PEPHUBBACKEND
 
@@ -743,8 +741,8 @@ class PipestatManager:
         """Initializes the database backend.
 
         Args:
-            record_identifier (str, optional): The record identifier.
-            show_db_logs (bool, optional): Boolean to show database logs. Defaults to False.
+            record_identifier: The record identifier.
+            show_db_logs: Boolean to show database logs. Defaults to False.
 
         Raises:
             SchemaNotFoundError: If output schema is not supplied for DB backends.
@@ -823,10 +821,9 @@ class PipestatManager:
                 flag names will be used.
 
         Returns:
-            list[str | None]: Names of flags that were removed. None entries
+            Names of flags that were removed. None entries
                 indicate flags that did not exist.
         """
-
         r_id = self._resolve_record_identifier(record_identifier)
         return self.backend.clear_status(record_identifier=r_id, flag_names=flag_names)
 
@@ -839,7 +836,7 @@ class PipestatManager:
             # Returns: 42
 
         Returns:
-            int: Total number of records. Returns 0 if no records exist.
+            Total number of records. Returns 0 if no records exist.
         """
         return self.backend.count_records()
 
@@ -859,10 +856,9 @@ class PipestatManager:
                 record_identifier set at init time.
 
         Returns:
-            str: Status identifier (e.g. "running", "completed"), or None
+            Status identifier (e.g. "running", "completed"), or None
                 if no status has been set for the record.
         """
-
         r_id = self._resolve_record_identifier(record_identifier)
         return self.backend.get_status(record_identifier=r_id)
 
@@ -875,7 +871,7 @@ class PipestatManager:
         current pipeline_name.
 
         Returns:
-            list[str]: Sorted list of project names.
+            Sorted list of project names.
         """
         return self.backend.list_projects()
 
@@ -912,13 +908,12 @@ class PipestatManager:
                 or "created".
 
         Returns:
-            dict: Same structure as select_records(): contains
+            Same structure as select_records(): contains
                 "total_size", "page_size", "next_page_token", and "records" keys.
 
         Raises:
             InvalidTimeFormatError: If start or end does not match "YYYY-MM-DD HH:MM:SS".
         """
-
         if self.cfg["pephub_path"]:
             _LOGGER.warning("List recent results not supported for PEPHub backend")
             return {}
@@ -1099,7 +1094,7 @@ class PipestatManager:
                 the pipeline_type for this single call.
 
         Returns:
-            list[str]: Formatted result strings, one per reported key,
+            Formatted result strings, one per reported key,
                 e.g. ["Reported records for 'sample1' in 'default_pipeline_name' namespace:\n- number_of_things: 42"].
             bool: False if results already exist and force_overwrite is False.
 
@@ -1222,7 +1217,7 @@ class PipestatManager:
                 values for.
 
         Returns:
-            list[Any]: List of distinct results.
+            List of distinct results.
 
         Raises:
             ValueError: If columns is not a str or list of strings.
@@ -1362,7 +1357,7 @@ class PipestatManager:
                 the pipeline_type for this single call.
 
         Returns:
-            Any: The single result value when result_identifier is a str.
+            The single result value when result_identifier is a str.
             dict[str, Any]: Record dict when result_identifier is None or a list.
 
         Raises:
@@ -1449,10 +1444,9 @@ class PipestatManager:
                 for all results' history.
 
         Returns:
-            dict[str, Any]: Mapping of result identifiers to their historical values.
+            Mapping of result identifiers to their historical values.
                 Empty dict if no history is available.
         """
-
         record_identifier = self._resolve_record_identifier(record_identifier)
 
         if self.file:
@@ -1536,13 +1530,12 @@ class PipestatManager:
                 returns all results for each record.
 
         Returns:
-            dict[str, Any]: Same structure as select_records(): contains
+            Same structure as select_records(): contains
                 "total_size", "page_size", "next_page_token", and "records" keys.
 
         Raises:
             RecordNotFoundError: If none of the specified records exist.
         """
-
         filter = {
             "key": "record_identifier",
             "operator": "in",
@@ -1611,7 +1604,7 @@ class PipestatManager:
                 record_identifier set at init time.
 
         Returns:
-            str | None: The stored job id, or None if none is stored.
+            The stored job id, or None if none is stored.
         """
         r_id = self._resolve_record_identifier(record_identifier)
         return self.backend.get_status_job_id(r_id)
@@ -1643,7 +1636,7 @@ class PipestatManager:
                 job_state is None and stale is False.
 
         Returns:
-            StatusResolution: The status, job id, job state and staleness.
+            The status, job id, job state and staleness.
         """
         r_id = self._resolve_record_identifier(record_identifier)
         return resolve_status(
@@ -1665,10 +1658,9 @@ class PipestatManager:
             link_dir: Path to the desired symlink output directory.
 
         Returns:
-            str | None: Path to the symlink directory, or None if no
+            Path to the symlink directory, or None if no
                 linkable results exist.
         """
-
         self.check_multi_results()
         linked_results_path = self.backend.link(link_dir=link_dir)
 
@@ -1707,7 +1699,7 @@ class PipestatManager:
                 "gallery" for image-centric view.
 
         Returns:
-            str | None: Path to the generated HTML report (or ZIP if portable),
+            Path to the generated HTML report (or ZIP if portable),
                 or None if generation fails.
 
         Raises:
@@ -1776,7 +1768,7 @@ class PipestatManager:
             output_dir: Override the output_dir set during PipestatManager creation.
 
         Returns:
-            list[str]: File paths of the generated stats and objects files.
+            File paths of the generated stats and objects files.
         """
         from .reports import _create_stats_objs_summaries
 
@@ -1797,11 +1789,11 @@ class PipestatManager:
         """When validate_results=False, auto-wrap file paths as file/image objects.
 
         Args:
-            key (str): Result key name (used as title).
-            value (Any): The value to potentially wrap.
+            key: Result key name (used as title).
+            value: The value to potentially wrap.
 
         Returns:
-            Any: Original value or wrapped file/image object.
+            Original value or wrapped file/image object.
         """
         if isinstance(value, str):
             ext = os.path.splitext(value)[1].lower()
@@ -1815,10 +1807,10 @@ class PipestatManager:
         """Get existing _extended_data for a record (DB backend only).
 
         Args:
-            record_identifier (str): Record to get extended data for.
+            record_identifier: Record to get extended data for.
 
         Returns:
-            dict | None: Existing extended data or None.
+            Existing extended data or None.
         """
         if self.file:
             return None
@@ -1866,7 +1858,7 @@ class PipestatManager:
         Returns None if the config was not provided or if provided as a mapping of the config contents.
 
         Returns:
-            str: Path to the provided config.
+            Path to the provided config.
         """
         return self.cfg.get("config_path", None)
 
@@ -1875,7 +1867,7 @@ class PipestatManager:
         """Data object.
 
         Returns:
-            yacman.YAMLConfigManager: The object that stores the reported data.
+            The object that stores the reported data.
         """
         return self.backend._data
 
@@ -1884,7 +1876,7 @@ class PipestatManager:
         """Database URL, generated based on config credentials.
 
         Returns:
-            str: Database URL.
+            Database URL.
 
         Raises:
             PipestatDatabaseError: If the object is not backed by a database.
@@ -1896,7 +1888,7 @@ class PipestatManager:
         """File path that the object is reporting the results into.
 
         Returns:
-            str: File path that the object is reporting the results into.
+            File path that the object is reporting the results into.
         """
         return self.cfg[FILE_KEY]
 
@@ -1905,7 +1897,7 @@ class PipestatManager:
         """Whether schema validation is enabled.
 
         Returns:
-            bool: True if results are validated against schema.
+            True if results are validated against schema.
         """
         return self.cfg.get("validate_results", True)
 
@@ -1916,7 +1908,7 @@ class PipestatManager:
         Returns the effective value: override if set, else schema's setting for current level.
 
         Returns:
-            bool: True if results not defined in schema are allowed.
+            True if results not defined in schema are allowed.
         """
         if self._additional_properties_override is not None:
             return self._additional_properties_override
@@ -1929,7 +1921,7 @@ class PipestatManager:
         """Highlighted results.
 
         Returns:
-            List[str]: A collection of highlighted results.
+            A collection of highlighted results.
         """
         return [k for k, v in self.result_schemas.items() if v.get("highlight") is True]
 
@@ -1940,7 +1932,7 @@ class PipestatManager:
         Can be overridden per-call via report(force_overwrite=...).
 
         Returns:
-            bool: True if results are overwritten by default.
+            True if results are overwritten by default.
         """
         return self.cfg.get("force_overwrite", True)
 
@@ -1953,7 +1945,7 @@ class PipestatManager:
         """Function for formatting results into display strings.
 
         Returns:
-            Callable: The current result formatter function.
+            The current result formatter function.
         """
         return self.cfg.get(RESULT_FORMATTER, default_formatter)
 
@@ -1966,7 +1958,7 @@ class PipestatManager:
         """Output directory for report and stats generation.
 
         Returns:
-            str: Path to output_dir.
+            Path to output_dir.
         """
         return self.cfg[OUTPUT_DIR]
 
@@ -1979,7 +1971,7 @@ class PipestatManager:
         """Pipeline name.
 
         Returns:
-            str: Pipeline name.
+            Pipeline name.
         """
         return self.cfg[PIPELINE_NAME]
 
@@ -1988,7 +1980,7 @@ class PipestatManager:
         """Project name the object writes the results to.
 
         Returns:
-            str: Project name the object writes the results to.
+            Project name the object writes the results to.
         """
         return self.cfg[PROJECT_NAME]
 
@@ -1997,7 +1989,7 @@ class PipestatManager:
         """Pipeline type: "sample" or "project".
 
         Returns:
-            str: Pipeline type.
+            Pipeline type.
         """
         return self.cfg[PIPELINE_TYPE]
 
@@ -2006,7 +1998,7 @@ class PipestatManager:
         """Record identifier. Defaults to project_name for project-level pipelines.
 
         Returns:
-            str | None: Record identifier.
+            Record identifier.
         """
         return self._resolve_record_identifier(None)
 
@@ -2021,7 +2013,7 @@ class PipestatManager:
         """Number of records reported.
 
         Returns:
-            int: Number of records reported.
+            Number of records reported.
         """
         return self.count_records()
 
@@ -2033,7 +2025,7 @@ class PipestatManager:
         not a merged view of both levels.
 
         Returns:
-            Dict[str, Any]: Schemas that formalize the structure of each result.
+            Schemas that formalize the structure of each result.
                 Empty dict if no schema.
         """
         if self.cfg[SCHEMA_KEY] is None:
@@ -2062,7 +2054,7 @@ class PipestatManager:
         """Schema mapping.
 
         Returns:
-            ParsedSchema: Schema object that formalizes the results structure.
+            Schema object that formalizes the results structure.
         """
         return self.cfg["_schema"]
 
@@ -2071,7 +2063,7 @@ class PipestatManager:
         """Schema path.
 
         Returns:
-            str: Path to the provided schema.
+            Path to the provided schema.
         """
         return self.cfg[SCHEMA_PATH]
 
@@ -2080,7 +2072,7 @@ class PipestatManager:
         """Status schema mapping.
 
         Returns:
-            Dict: Schema that formalizes the pipeline status structure.
+            Schema that formalizes the pipeline status structure.
         """
         return self.cfg[STATUS_SCHEMA_KEY]
 
@@ -2089,7 +2081,7 @@ class PipestatManager:
         """Status schema source.
 
         Returns:
-            Dict: Source of the schema that formalizes the pipeline status structure.
+            Source of the schema that formalizes the pipeline status structure.
         """
         return self.cfg[STATUS_SCHEMA_SOURCE_KEY]
 

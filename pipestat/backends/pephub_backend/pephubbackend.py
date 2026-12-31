@@ -24,18 +24,17 @@ class PEPHUBBACKEND(PipestatBackend):
         status_schema: Optional[str] = None,
         result_formatter: Optional[staticmethod] = None,
     ):
-        """
-        Class representing a PEPHub backend.
+        """Class representing a PEPHub backend.
 
         Args:
-            record_identifier (str): Record identifier to report for. This creates a weak bound
+            record_identifier: Record identifier to report for. This creates a weak bound
                 to the record, which can be overridden in this object method calls.
-            pephub_path (str): Registry path to PEP.
-            pipeline_name (str): Name of pipeline associated with result.
-            pipeline_type (str): "sample" or "project".
-            parsed_schema (str): Results output schema.
-            status_schema (str): Schema containing pipeline statuses e.g. 'running'.
-            result_formatter (staticmethod): Function for formatting result.
+            pephub_path: Registry path to PEP.
+            pipeline_name: Name of pipeline associated with result.
+            pipeline_type: "sample" or "project".
+            parsed_schema: Results output schema.
+            status_schema: Schema containing pipeline statuses e.g. 'running'.
+            result_formatter: Function for formatting result.
         """
         super().__init__(pipeline_type)
 
@@ -64,16 +63,14 @@ class PEPHUBBACKEND(PipestatBackend):
         self,
         record_identifier: str,
     ) -> bool:
-        """
-        Check if the specified record exists in the table.
+        """Check if the specified record exists in the table.
 
         Args:
-            record_identifier (str): Record to check for.
+            record_identifier: Record to check for.
 
         Returns:
-            bool: Whether the record exists in the table.
+            Whether the record exists in the table.
         """
-
         query_hit = self.select_records(
             filter_conditions=[
                 {
@@ -87,13 +84,11 @@ class PEPHUBBACKEND(PipestatBackend):
         return bool(query_hit["records"])
 
     def count_records(self) -> int:
-        """
-        Count rows in a selected table.
+        """Count rows in a selected table.
 
         Returns:
-            int: Number of records.
+            Number of records.
         """
-
         count = self.select_records()["total_size"]
         return count
 
@@ -102,15 +97,14 @@ class PEPHUBBACKEND(PipestatBackend):
         restrict_to: Optional[List[str]] = None,
         record_identifier: Optional[str] = None,
     ) -> Union[List[str], List[None]]:
-        """
-        Check if the specified results exist in the table.
+        """Check if the specified results exist in the table.
 
         Args:
-            restrict_to (List[str]): Results identifiers to check for.
-            record_identifier (str): Record to check for.
+            restrict_to: Results identifiers to check for.
+            record_identifier: Record to check for.
 
         Returns:
-            List[str]: If no result identifier specified, return all results for the record.
+            If no result identifier specified, return all results for the record.
                 Results identifiers that exist or an empty list if nothing was found.
         """
         rid = record_identifier
@@ -147,20 +141,18 @@ class PEPHUBBACKEND(PipestatBackend):
         record_identifier: Optional[str] = None,
         result_identifier: Optional[str] = None,
     ) -> bool:
-        """
-        Remove a result.
+        """Remove a result.
 
         If no result ID specified, the entire record will be removed.
 
         Args:
-            record_identifier (str): Unique identifier of the record.
-            result_identifier (str): Name of the result to be removed or None
+            record_identifier: Unique identifier of the record.
+            result_identifier: Name of the result to be removed or None
                 if the record should be removed.
 
         Returns:
-            bool: Whether the result has been removed.
+            Whether the result has been removed.
         """
-
         record_identifier = record_identifier or self.record_identifier
 
         if not self.check_record_exists(
@@ -195,12 +187,11 @@ class PEPHUBBACKEND(PipestatBackend):
         record_identifier: Optional[str] = None,
         rm_record: Optional[bool] = False,
     ) -> NoReturn:
-        """
-        Remove a record, requires rm_record to be True.
+        """Remove a record, requires rm_record to be True.
 
         Args:
-            record_identifier (str): Unique identifier of the record.
-            rm_record (bool): Bool for removing record.
+            record_identifier: Unique identifier of the record.
+            rm_record: Bool for removing record.
 
         Returns:
             bool: Whether the result has been removed.
@@ -226,21 +217,20 @@ class PEPHUBBACKEND(PipestatBackend):
         result_formatter: Optional[staticmethod] = None,
         history_enabled: Optional[bool] = False,
     ) -> Union[List[str], bool]:
-        """
-        Update the value of a result in a current namespace.
+        """Update the value of a result in a current namespace.
 
         This method overwrites any existing data and creates the required
         hierarchical mapping structure if needed.
 
         Args:
-            values (Dict[str, Any]): Dict of results identifiers and values to be reported.
-            record_identifier (str): Unique identifier of the record.
-            force_overwrite (bool): Toggles force overwriting results, defaults to False.
-            result_formatter (staticmethod): Function for formatting result.
-            history_enabled (bool): This parameter is currently ignored as PEPHub does not support this.
+            values: Dict of results identifiers and values to be reported.
+            record_identifier: Unique identifier of the record.
+            force_overwrite: Toggles force overwriting results, defaults to False.
+            result_formatter: Function for formatting result.
+            history_enabled: This parameter is currently ignored as PEPHub does not support this.
 
         Returns:
-            bool | list[str]: Return list of formatted string or False.
+            Return list of formatted string or False.
         """
         if history_enabled:
             _LOGGER.warning(
@@ -302,19 +292,17 @@ class PEPHUBBACKEND(PipestatBackend):
         record_identifier: Optional[str] = None,
         job_id: Optional[str] = None,
     ) -> None:
-        """
-        Set pipeline run status.
+        """Set pipeline run status.
 
         The status identifier needs to match one of identifiers specified in
         the status schema. A basic, ready to use, status schema is shipped with
         this package.
 
         Args:
-            status_identifier (str): Status to set, one of statuses defined in the status schema.
-            record_identifier (str): Record identifier to set the pipeline status for.
-            job_id (str, optional): Accepted for API compatibility; not stored by this backend.
+            status_identifier: Status to set, one of statuses defined in the status schema.
+            record_identifier: Record identifier to set the pipeline status for.
+            job_id: Accepted for API compatibility; not stored by this backend.
         """
-
         record_identifier = record_identifier or self.record_identifier
         known_status_identifiers = self.status_schema.keys()
         if status_identifier not in known_status_identifiers:
@@ -337,16 +325,14 @@ class PEPHUBBACKEND(PipestatBackend):
             _LOGGER.debug(f"Changed status from '{prev_status}' to '{status_identifier}'")
 
     def get_status(self, record_identifier: str) -> Optional[str]:
-        """
-        Get pipeline status.
+        """Get pipeline status.
 
         Args:
-            record_identifier (str): Record identifier to set the pipeline status for.
+            record_identifier: Record identifier to set the pipeline status for.
 
         Returns:
-            str: Status.
+            Status.
         """
-
         try:
             result = self.select_records(
                 columns=[STATUS],
@@ -377,44 +363,40 @@ class PEPHUBBACKEND(PipestatBackend):
         cursor: Optional[int] = None,
         bool_operator: Optional[str] = "AND",
     ) -> Dict[str, Any]:
-        """
-        Perform a `SELECT` on the table.
+        """Perform a `SELECT` on the table.
 
         Args:
-            columns (list[str]): Columns to include in the result.
-            filter_conditions (list[dict]): e.g. [{"key": ["id"], "operator": "eq", "value": 1)], operator list:
+            columns: Columns to include in the result.
+            filter_conditions: e.g. [{"key": ["id"], "operator": "eq", "value": 1)], operator list:
                 - eq for ==
                 - lt for <
                 - ge for >=
                 - in for in_
                 - like for like
-            limit (int): Maximum number of results to retrieve per page.
-            cursor (int): Cursor position to begin retrieving records.
-            bool_operator (str): Perform filtering with AND or OR Logic.
+            limit: Maximum number of results to retrieve per page.
+            cursor: Cursor position to begin retrieving records.
+            bool_operator: Perform filtering with AND or OR Logic.
 
         Returns:
-            dict: Records dict with structure: {
+            Records dict with structure: {
                 "total_size": int,
                 "page_size": int,
                 "next_page_token": int,
                 "records": List[Dict[{key, Any}]],
             }
         """
-
         if cursor:
             _LOGGER.warning("Cursor not supported for PEPHubBackend, ignoring cursor")
 
         def get_operator(op: Literal["eq", "lt", "ge", "gt", "in"]) -> str:
-            """
-            Get python operator for a given string.
+            """Get python operator for a given string.
 
             Args:
-                op (str): Desired operator, "eq", "lt".
+                op: Desired operator: "eq", "lt", "ge", "gt" or "in".
 
             Returns:
-                str: Operator function.
+                Operator function.
             """
-
             if op == "eq":
                 return "=="
             if op == "lt":
