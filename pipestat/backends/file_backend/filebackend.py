@@ -14,7 +14,7 @@ from yacman import YAMLConfigManager, write_lock
 
 from ...backends.abstract import PipestatBackend
 from ...const import CREATED_TIME, DATE_FORMAT, HISTORY_KEY, META_KEY, MODIFIED_TIME, PKG_NAME
-from ...exceptions import PipestatError, UnrecognizedStatusError
+from ...exceptions import PipestatDataError, PipestatError, UnrecognizedStatusError
 from ...helpers import get_all_result_files, make_subdirectories
 
 _LOGGER = getLogger(PKG_NAME)
@@ -201,13 +201,19 @@ class FileBackend(PipestatBackend):
 
         Returns:
             Status identifier, e.g. 'running'.
+
+        Raises:
+            PipestatDataError: If the record has more than one status flag file.
         """
         r_id = record_identifier or self.record_identifier
         flag_file = self.get_flag_file(record_identifier=record_identifier)
-        if flag_file is not None:
-            assert isinstance(flag_file, str), TypeError(
-                "Flag file path is expected to be a str, were multiple flags found?"
+        if isinstance(flag_file, list):
+            raise PipestatDataError(
+                f"Found {len(flag_file)} status flag files for record '{r_id}', expected one: "
+                f"{', '.join(sorted(flag_file))}. Delete the extra files, or call "
+                f"clear_status(record_identifier='{r_id}') and set the status again."
             )
+        if flag_file is not None:
             try:
                 with open(flag_file, "r") as f:
                     status = f.read()

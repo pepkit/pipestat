@@ -349,7 +349,7 @@ class PEPHUBBACKEND(PipestatBackend):
             return None
         try:
             status = result["records"][0]["status"]
-        except IndexError or KeyError:
+        except (IndexError, KeyError):
             status = None
 
         if status == "":  # PEPhub returns '' for empty cell

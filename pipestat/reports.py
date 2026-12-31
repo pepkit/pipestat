@@ -1438,7 +1438,7 @@ def create_status_table(
                 log_link_names.append(os.path.basename(log))
                 log_paths.append(os.path.relpath(log, pipeline_reports_dir))
             except Exception as e:
-                _warn("log", e, sample)
+                _warn("log", e, sample_name)
                 log_link_names.append(NO_DATA_PLACEHOLDER)
                 log_paths.append("")
             # runtime and peak mem
@@ -1463,7 +1463,7 @@ def create_status_table(
                 times.append(_get_runtime(rows))
                 mems.append(_get_maxmem(rows))
             except Exception as e:
-                _warn("profile", e, sample)
+                _warn("profile", e, sample_name)
                 times.append(NO_DATA_PLACEHOLDER)
                 mems.append(NO_DATA_PLACEHOLDER)
 

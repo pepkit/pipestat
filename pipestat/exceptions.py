@@ -27,25 +27,29 @@ __all__ = [
 ]
 
 
-class RecordNotFoundError(LookupError):
+class PipestatError(Exception):
+    """Base exception type for this package."""
+
+
+class RecordNotFoundError(PipestatError, LookupError):
+    """The requested record or result is not stored."""
+
     def __init__(self, msg: str) -> None:
         super(RecordNotFoundError, self).__init__(msg)
 
 
-class ColumnNotFoundError(LookupError):
+class ColumnNotFoundError(PipestatError, LookupError):
     """A specified attribute (column) is not in the table or schema."""
 
     def __init__(self, msg: str) -> None:
         super(ColumnNotFoundError, self).__init__(msg)
 
 
-class PipelineTypeNotSuppliedError(LookupError):
+class PipelineTypeNotSuppliedError(PipestatError, LookupError):
+    """No pipeline type ('sample' or 'project') was given or could be determined."""
+
     def __init__(self, msg: str) -> None:
         super(PipelineTypeNotSuppliedError, self).__init__(msg)
-
-
-class PipestatError(Exception):
-    """Base exception type for this package."""
 
 
 class NoBackendSpecifiedError(PipestatError):
