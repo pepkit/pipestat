@@ -85,11 +85,11 @@ Classmethods for construction:
 ## Development Commands
 
 ```
-uv venv && uv pip install -e ".[test,dbbackend,pephub]" --group dev
+uv venv && uv pip install -e ".[test,dbbackend,pephub]"
 .venv/bin/python -m pytest tests            # unit tests; integration tests are skipped
 tests/scripts/test-integration.sh           # everything, against a throwaway PostgreSQL in Docker
 tests/scripts/test-integration.sh --no-install -k select   # skip install; extra args go to pytest
-.venv/bin/ruff check . && .venv/bin/ruff format --check .   # the ruff version pinned in pyproject.toml
+ruff check . && ruff format --check .   # CI uses the lab's ruff version, set in databio/actions
 ```
 
 Test layout:
